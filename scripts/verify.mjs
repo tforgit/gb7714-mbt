@@ -54,7 +54,7 @@ try {
   assert.equal(run(['-','--input','csl'],0,'\ufeff'+read(csl)).stdout,read('examples/numeric.txt'))
   assert.match(run(['-h']).stdout,/--style/)
   assert.match(run(['--version']).stdout,/0\.2\.0/)
-  for (const args of [[],['-'],[bib,csl],['--unknown'],[bib,'--style','foo'],[bib,'--format','xml'],[bib,'--output'],[bib,'--report','--report-json']]) {
+  for (const args of [[],['-'],['-','-','--input','bibtex'],['--unknown'],[bib,'--style','foo'],[bib,'--format','xml'],[bib,'--output'],[bib,'--report','--report-json']]) {
     assert.match(run(args,2).stderr,/--help/)
   }
   assert.equal(run([issues]).stderr,'')
@@ -96,6 +96,29 @@ try {
   linkSync(source,hard)
   symlinkSync(source,soft)
   for (const target of [source,hard,soft]) run([source,'-o',target],1)
+  assert.equal(read(source),read(bib))
+  const paired = run(['examples/verified.bib','examples/verified.json','--check','--report-json'],3)
+  const merged = JSON.parse(paired.stderr)
+  assert.equal(merged.length,6)
+  for (const d of merged) {
+    assert.match(d.source,/^examples\/verified\.json:item [12]$/)
+    assert.match(d.message,/examples\/verified\.bib:line/)
+  }
+  const chapterText = read('examples/chapters.txt').replace('[1]','[3]').replace('[2]','[4]')
+  const expectedMerged = read('examples/verified-numeric.txt') + chapterText
+  assert.equal(run(['examples/verified.json','examples/chapters.bib','--strict']).stdout,expectedMerged)
+  assert.equal(run(['-','examples/chapters.bib','--input','csl','--strict'],0,read('examples/verified.json')).stdout,expectedMerged)
+  assert.equal(run(['examples/verified.bib','examples/chapters.json','--strict','-o',dest]).stdout,'')
+  assert.equal(read(dest),expectedMerged)
+  const broken = join(tmp,'damaged.json')
+  writeFileSync(broken,'[')
+  const parseFailure = run([bib,broken,'--report-json','-o',dest],1)
+  assert.equal(JSON.parse(parseFailure.stderr)[0].source,broken+':JSON')
+  assert.equal(read(dest),expectedMerged)
+  const readFailure = run([bib,missing,'--report-json','-o',dest],1)
+  assert.equal(JSON.parse(readFailure.stderr)[0].source,missing)
+  assert.equal(read(dest),expectedMerged)
+  for (const target of [source,hard]) run(['examples/verified.json',source,'-o',target],1)
   assert.equal(read(source),read(bib))
   console.log('CLI OK · '+checks+' runs · 20 paired references, including chapters × 2 formats of input × 2 styles')
 } finally {

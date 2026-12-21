@@ -5,8 +5,8 @@ const VERSION = "0.2.0"
 fn help() -> String {
   (
     #|gb7714 · 离线参考文献表生成器 (GB/T 7714-2015)
-    #|用法  gb7714 <文件.bib|文件.json|-> [选项]
-    #|  --input bibtex|csl          指定输入格式，标准输入 - 必填
+    #|用法  gb7714 <文件.bib|文件.json|-> [更多文件...] [选项]
+    #|  --input bibtex|csl          单文件指定格式，多文件中用于 - 和未知后缀
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
     #|  --format text|markdown      纯文本（默认）或 Markdown 列表
     #|  -o, --output PATH           写入文件，默认输出到 stdout
@@ -47,7 +47,7 @@ fn json_report(
 
 ///|
 fn run(args : Array[String]) -> Int32 {
-  let mut input = ""
+  let inputs : Array[String] = []
   let mut output = "-"
   let mut mode = ""
   let mut style : @gb.Style = Numeric
@@ -105,14 +105,17 @@ fn run(args : Array[String]) -> Int32 {
         if arg != "-" && arg.has_prefix("-") {
           return usage("未知选项 " + arg)
         }
-        if input != "" {
-          return usage("只能指定一个输入文件")
+        if arg == "" {
+          return usage("输入路径为空")
         }
-        input = arg
+        if arg == "-" && inputs.contains("-") {
+          return usage("标准输入只能读取一次")
+        }
+        inputs.push(arg)
       }
     }
   }
-  if input == "" {
+  if inputs.is_empty() {
     return usage("请指定输入文件")
   }
   if check_only && output_set {
@@ -121,34 +124,50 @@ fn run(args : Array[String]) -> Int32 {
   if report && json {
     return usage("两种诊断格式只能选择一种")
   }
-  if mode == "" {
+  // Validate the full argument list before consuming stdin.
+  let multi = inputs.length() > 1
+  let kinds : Array[@gb.InputKind] = []
+  for input in inputs {
     let path = input.to_lower()
-    if path.has_suffix(".bib") {
-      mode = "bibtex"
-    } else if path.has_suffix(".json") {
-      mode = "csl"
+    if (multi || mode == "") && path.has_suffix(".bib") {
+      kinds.push(BibTeX)
+    } else if (multi || mode == "") && path.has_suffix(".json") {
+      kinds.push(Csl)
+    } else if mode != "" {
+      kinds.push(if mode == "bibtex" { BibTeX } else { Csl })
     } else {
-      return usage("请用 --input bibtex 或 --input csl 指定格式")
+      return usage(
+        "请用 --input bibtex 或 --input csl 指定格式 " + input,
+      )
     }
   }
-  let result = read_file(input)
-  if result[1] != "" {
-    if json {
-      json_report([], failure=(input, result[1]))
-    } else {
-      stderr("读取失败 \{input}: " + result[1])
+  let sources : Array[@gb.Source] = []
+  for idx, input in inputs {
+    let result = read_file(input)
+    if result[1] != "" {
+      if json {
+        json_report([], failure=(input, result[1]))
+      } else {
+        stderr("读取失败 \{input}: " + result[1])
+      }
+      return 1
     }
-    return 1
+    sources.push({
+      name: if multi {
+        input
+      } else {
+        ""
+      },
+      kind: kinds[idx],
+      text: result[0],
+    })
   }
-  let lib = if mode == "bibtex" {
-    @gb.parse_bibtex(result[0])
-  } else {
-    @gb.parse_csl(result[0])
-  }
+  let lib = @gb.parse_sources(sources)
   let errors = lib.has_errors()
   if !json && (report || errors || strict) {
     for d in lib.diagnostics {
-      stderr("\{input}:\{d.source} [\{d.code}] \{d.key} \{d.message}")
+      let prefix = if multi { "" } else { inputs[0] + ":" }
+      stderr("\{prefix}\{d.source} [\{d.code}] \{d.key} \{d.message}")
     }
   }
   let refused = strict && !lib.diagnostics.is_empty()
@@ -162,7 +181,11 @@ fn run(args : Array[String]) -> Int32 {
   if output == "-" {
     println(rendered)
   } else {
-    let err = write_file(input, output, rendered + "\n")
+    let err = write_file(
+      FixedArray::from_array(inputs),
+      output,
+      rendered + "\n",
+    )
     if err != "" {
       if json {
         json_report(lib.diagnostics, failure=(output, err))

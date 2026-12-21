@@ -73,8 +73,8 @@ sh scripts/check.sh
 
 | 选项 | 行为 |
 | --- | --- |
-| `FILE` | 单个 UTF-8 文件，按 .bib 或 .json 后缀识别。用 `-` 从 stdin 读取 |
-| `--input bibtex\|csl` | 指定输入，stdin 必填 |
+| `FILE` | 一个或多个 UTF-8 文件，按 .bib 或 .json 后缀识别。标准输入 `-` 最多用一次 |
+| `--input bibtex\|csl` | 单文件时指定格式。多文件时仅用于 stdin 和未知后缀，这两者必须指定 |
 | `--style numeric\|author-year` | 默认顺序编码，可切换著者-出版年 |
 | `--format text\|markdown` | 默认纯文本。Markdown 使用无序列表并转义标记 |
 | `-o PATH` / `--output PATH` | 默认 stdout。写文件时成功后替换目标普通文件，拒绝输入本身、硬链接别名和符号链接 |
@@ -91,6 +91,15 @@ node bin/gb7714.cjs - --input bibtex --report-json < examples/issues.bib > refs.
 
 默认保留有缺项的条目。语法错误或无效记录会停止 CLI 输出。退出码 0 表示成功，1 表示解析或读写失败，2 表示参数错误，3 表示严格检查发现警告。参数错误使用纯文本 stderr。指定 `--report-json` 后，文件读写错误会以 `io` 代码追加到同一个 JSON 数组中。推荐用 `-o` 写文件，Shell 的 `>` 会在程序启动前清空目标。
 
+## 合并不同来源的文献
+
+```sh
+moon run cmd/gb7714 -- examples/verified.json examples/chapters.bib --strict
+moon run cmd/gb7714 -- examples/verified.bib examples/verified.json --check
+```
+
+第一条生成连续编号的四条文献。第二条故意输入同一组文献的两种导出结果，CLI 返回 3，列出六条重复提示。每条提示都标出本次与首次出现的文件及位置。顺序编码默认按文件和文件内的条目顺序，著者年排序和同年后缀在合并后统一计算。工具保留疑似重复条目供核查。BibTeX 宏仅在各自文件生效，crossref 可引用其他来源的图书或会议录。
+
 ## 作为库使用
 
 在同一模块的其他包中，将 `"tforgit/gb7714" @gb` 放入 `moon.pkg` 的 import 块。以下为可直接放入该包的函数。
@@ -105,7 +114,7 @@ fn bibliography(input : String) -> String {
 }
 ```
 
-CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diagnostics`，可检查 `e.field("year")`、`e.authors` 或 `d.code`。解析失败时库保留已恢复的完整条目，由调用者决定是否展示。典型 API 与精确类型见 [接口文件](pkg.generated.mbti) 和 [黑盒测试](format_test.mbt)。
+多来源用 `@gb.parse_sources([{name: "a.bib", kind: BibTeX, text: a}, {name: "b.json", kind: Csl, text: b}])`，其中 a、b 是解码后的字符串。单个 CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diagnostics`，可检查 `e.field("year")`、`e.authors` 或 `d.code`。解析失败时库保留已恢复的完整条目，由调用者决定是否展示。典型 API 与精确类型见 [接口文件](pkg.generated.mbti) 和 [黑盒测试](format_test.mbt)。
 
 ## 著录规则和数据约定
 

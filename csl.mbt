@@ -63,15 +63,19 @@ fn csl_author(a : Json) -> String {
 
 ///|
 pub fn parse_csl(text : String) -> Library {
-  let lib : Library = { entries: [], diagnostics: [], }
+  parse_sources([{ name: "", kind: Csl, text, }])
+}
+
+///|
+fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
   let root = @json.parse(
     text.trim_start(chars="\uFEFF"),
     reject_duplicate_keys=true,
     preserve_number_repr=true,
   ) catch {
     e => {
-      lib.warn("JSON", "", "syntax", e.to_string())
-      return lib
+      lib.warn(prefix + "JSON", "", "syntax", e.to_string())
+      return
     }
   }
   let items = match root {
@@ -81,11 +85,14 @@ pub fn parse_csl(text : String) -> Library {
   }
   if items.is_empty() {
     lib.warn(
-      "JSON", "", "invalid-record", "需要非空 CSL 数组或单条对象",
+      prefix + "JSON",
+      "",
+      "invalid-record",
+      "需要非空 CSL 数组或单条对象",
     )
   }
   for i, obj in items {
-    let source = "item \{i+1}"
+    let source = prefix + "item \{i+1}"
     guard obj is Object(data) else {
       lib.warn(source, "", "invalid-record", "条目必须是对象")
       continue
@@ -126,6 +133,4 @@ pub fn parse_csl(text : String) -> Library {
       fields,
     )
   }
-  lib.check()
-  lib
 }

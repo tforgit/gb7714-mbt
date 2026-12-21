@@ -12,11 +12,11 @@ extern "js" fn read_file(path : String) -> FixedArray[String] =
 ///|
 /// Write to an exclusive sibling first. Reject aliases of the input, symlinks and devices.
 extern "js" fn write_file(
-  input : String,
+  inputs : FixedArray[String],
   path : String,
   text : String,
 ) -> String =
-  #| function(input,path,text) {
+  #| function(inputs,path,text) {
   #|   const fs = process.getBuiltinModule('fs');
   #|   const tmp = path + '.gb7714-' + process.pid;
   #|   let fd;
@@ -25,8 +25,10 @@ extern "js" fn write_file(
   #|     if (dest) {
   #|       if (!dest.isFile()) return '需要普通文件路径';
   #|
-  #|       const original = input === '-' ? fs.fstatSync(0) : fs.statSync(input);
-  #|       if (dest.dev === original.dev && dest.ino === original.ino) return '输入与输出是同一文件';
+  #|       for (const input of inputs) {
+  #|         const original = input === '-' ? fs.fstatSync(0) : fs.statSync(input);
+  #|         if (dest.dev === original.dev && dest.ino === original.ino) return '输入与输出是同一文件';
+  #|       }
   #|     }
   #|     fd = fs.openSync(tmp,'wx',0o600);
   #|     try { fs.writeFileSync(fd,text); } finally { fs.closeSync(fd); }

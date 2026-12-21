@@ -1,5 +1,6 @@
 ///|
 priv struct Reader {
+  prefix : String
   chars : Array[Char]
   mut pos : Int32
   mut line : Int32
@@ -141,7 +142,7 @@ fn Reader::value(r : Reader) -> String raise Malformed {
         } else {
           if !token.iter().all(c => c.is_ascii_digit()) {
             r.lib.warn(
-              "line \{r.line}",
+              r.prefix + "line \{r.line}",
               r.key,
               "undefined-macro",
               "未定义宏 \{token}，保留原文",
@@ -162,7 +163,7 @@ fn Reader::value(r : Reader) -> String raise Malformed {
 
 ///|
 fn Reader::record(r : Reader) -> Unit raise Malformed {
-  let source = "line \{r.line}"
+  let source = r.prefix + "line \{r.line}"
   r.key = ""
   r.step()
   let ty = r.token().to_lower()
@@ -211,7 +212,7 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
     let v = r.value()
     if fields.contains(field) {
       r.lib.warn(
-        "line \{r.line}",
+        r.prefix + "line \{r.line}",
         r.key,
         "duplicate-field",
         "重复字段 \{field}，采用最后一个值",
@@ -289,7 +290,18 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
 ///|
 /// Parse complete records, retaining diagnostics for rejected ones.
 pub fn parse_bibtex(text : String) -> Library {
-  let lib : Library = { entries: [], diagnostics: [], }
+  parse_sources([{ name: "", kind: BibTeX, text, }])
+}
+
+///|
+fn Library::read_bibtex(
+  lib : Library,
+  text : String,
+  prefix : String,
+  links : Array[(Int32, String)],
+) -> Unit {
+  let start = lib.entries.length()
+  let mut failed = false
   let r : Reader = {
     chars: text
     .replace_all(old="\r\n", new="\n")
@@ -300,7 +312,8 @@ pub fn parse_bibtex(text : String) -> Library {
     key: "",
     expanded: 0,
     macros: {},
-    links: [],
+    links,
+    prefix,
     lib,
   }
   for
@@ -314,36 +327,36 @@ pub fn parse_bibtex(text : String) -> Library {
     r.space()
     if r.peek() == '@' {
       r.record() catch {
-        Malformed(message) =>
-          lib.warn("line \{r.line}", r.key, "syntax", message)
+        Malformed(message) => {
+          failed = true
+          lib.warn(r.prefix + "line \{r.line}", r.key, "syntax", message)
+        }
       }
     } else {
       r.step()
     }
   }
-  if lib.entries.is_empty() && !lib.has_errors() {
-    lib.warn("line 1", "", "syntax", "未找到 BibTeX 条目")
+  if lib.entries.length() == start && !failed {
+    lib.warn(prefix + "line 1", "", "syntax", "未找到 BibTeX 条目")
   }
-  if !r.links.is_empty() {
-    r.resolve_links()
-  }
-  lib.check()
-  lib
 }
 
 ///|
 /// One level, with type-checked edges. Never inherit a parent DOI or page range.
-fn Reader::resolve_links(r : Reader) -> Unit {
-  let entries = r.lib.entries
+fn Library::resolve_links(
+  lib : Library,
+  links : Array[(Int32, String)],
+) -> Unit {
+  let entries = lib.entries
   let index : Map[String, Int32] = Map([])
   for i, e in entries {
     index[e.key] = if index.contains(e.key) { -1 } else { i }
   }
-  for link in r.links {
+  for link in links {
     let (i, target) = link
     let paper = entries[i]
     fn warn(reason : String) -> Unit {
-      r.lib.warn(
+      lib.warn(
         paper.source,
         paper.key,
         "crossref",

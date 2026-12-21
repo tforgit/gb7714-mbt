@@ -10,6 +10,8 @@ pub fn parse_bibtex(String) -> Library
 
 pub fn parse_csl(String) -> Library
 
+pub fn parse_sources(Array[Source]) -> Library
+
 // Errors
 
 // Types and methods
@@ -41,6 +43,12 @@ pub(all) enum Format {
 }
 
 #derive(Eq)
+pub(all) enum InputKind {
+  BibTeX
+  Csl
+}
+
+#derive(Eq)
 pub(all) enum Kind {
   Journal
   Book
@@ -65,6 +73,12 @@ pub fn Library::render(Self, style? : Style, format? : Format) -> String
 pub struct NameList {
   people : Array[String]
   more : Bool
+}
+
+pub(all) struct Source {
+  name : String
+  kind : InputKind
+  text : String
 }
 
 #derive(Eq)
