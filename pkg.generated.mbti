@@ -1,0 +1,67 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "local/gb7714"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn parse_bibtex(String) -> Library
+
+pub fn parse_csl(String) -> Library
+
+// Errors
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Diagnostic {
+  source : String
+  key : String
+  code : String
+  message : String
+}
+
+pub struct Entry {
+  key : String
+  kind : Kind
+  source : String
+  authors : Array[String]
+  fields : Map[String, String]
+}
+pub fn Entry::field(Self, String) -> String
+
+#derive(Eq)
+pub(all) enum Format {
+  Text
+  Markdown
+}
+
+#derive(Eq)
+pub(all) enum Kind {
+  Journal
+  Book
+  Conference
+  Thesis
+  Patent
+  Standard
+  Web
+  Report
+  Other
+}
+
+pub struct Library {
+  entries : Array[Entry]
+  diagnostics : Array[Diagnostic]
+}
+pub fn Library::has_errors(Self) -> Bool
+pub fn Library::render(Self, style? : Style, format? : Format) -> String
+
+#derive(Eq)
+pub(all) enum Style {
+  Numeric
+  AuthorYear
+}
+
+// Type aliases
+
+// Traits

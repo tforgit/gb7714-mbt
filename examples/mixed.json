@@ -1,0 +1,387 @@
+[
+  {
+    "id": "demo1",
+    "type": "article-journal",
+    "author": [
+      {
+        "literal": "林青"
+      },
+      {
+        "literal": "陈江"
+      },
+      {
+        "literal": "王维"
+      },
+      {
+        "literal": "李明"
+      }
+    ],
+    "title": "离线检索研究",
+    "container-title": "信息技术",
+    "issued": {
+      "date-parts": [
+        [
+          2024
+        ]
+      ]
+    },
+    "volume": 18,
+    "issue": 2,
+    "page": "11--19",
+    "DOI": "10.5555/demo.01"
+  },
+  {
+    "id": "demo2",
+    "type": "article-journal",
+    "author": [
+      {
+        "family": "Doe",
+        "given": "Jane Ann"
+      },
+      {
+        "family": "Ray",
+        "given": "John"
+      },
+      {
+        "family": "Wood",
+        "given": "Peter"
+      },
+      {
+        "family": "May",
+        "given": "Jill"
+      }
+    ],
+    "title": "Local indexes",
+    "container-title": "Data Notes",
+    "issued": {
+      "date-parts": [
+        [
+          2021
+        ]
+      ]
+    },
+    "issue": 4,
+    "page": "6–8",
+    "URL": "https://example.org/index",
+    "accessed": {
+      "date-parts": [
+        [
+          2025,
+          1,
+          2
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo3",
+    "type": "book",
+    "author": [
+      {
+        "literal": "王明"
+      }
+    ],
+    "title": "目录学入门",
+    "publisher-place": "南京",
+    "publisher": "示例出版社",
+    "issued": {
+      "date-parts": [
+        [
+          2023
+        ]
+      ]
+    },
+    "edition": 2,
+    "page": "1--8"
+  },
+  {
+    "id": "demo4",
+    "type": "book",
+    "author": [
+      {
+        "family": "Lovelace",
+        "given": "Ada"
+      }
+    ],
+    "title": "Notes on algorithms",
+    "publisher-place": "London",
+    "publisher": "Sample Press",
+    "issued": {
+      "date-parts": [
+        [
+          2020
+        ]
+      ]
+    },
+    "edition": 3
+  },
+  {
+    "id": "demo5",
+    "type": "paper-conference",
+    "author": [
+      {
+        "literal": "高林"
+      },
+      {
+        "literal": "郭洋"
+      }
+    ],
+    "title": "短文本索引",
+    "container-title": "数据论坛论文集",
+    "publisher-place": "西安",
+    "publisher": "范例出版社",
+    "issued": {
+      "date-parts": [
+        [
+          2025
+        ]
+      ]
+    },
+    "page": "17--25"
+  },
+  {
+    "id": "demo6",
+    "type": "paper-conference",
+    "author": [
+      {
+        "family": "Lee",
+        "given": "Tim"
+      }
+    ],
+    "title": "Tiny parsers",
+    "container-title": "Proceedings of Text Lab",
+    "publisher-place": "York",
+    "publisher": "Lab Press",
+    "issued": {
+      "date-parts": [
+        [
+          2023
+        ]
+      ]
+    },
+    "page": "3--7"
+  },
+  {
+    "id": "demo7",
+    "type": "thesis",
+    "author": [
+      {
+        "literal": "孙海"
+      }
+    ],
+    "title": "文献消歧方法",
+    "publisher-place": "杭州",
+    "publisher": "示例大学",
+    "issued": {
+      "date-parts": [
+        [
+          2022
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo8",
+    "type": "thesis",
+    "author": [
+      {
+        "family": "Li",
+        "given": "May"
+      }
+    ],
+    "title": "Index design",
+    "publisher-place": "Bath",
+    "publisher": "Example University",
+    "issued": {
+      "date-parts": [
+        [
+          2024
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo9",
+    "type": "patent",
+    "author": [
+      {
+        "literal": "东湖实验室"
+      }
+    ],
+    "title": "书页分拣装置",
+    "number": "CN-DEMO-1",
+    "issued": {
+      "date-parts": [
+        [
+          2021,
+          12,
+          3
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo10",
+    "type": "patent",
+    "author": [
+      {
+        "literal": "Example Labs"
+      }
+    ],
+    "title": "Page sorter",
+    "number": "US-DEMO-2",
+    "issued": {
+      "date-parts": [
+        [
+          2022,
+          2,
+          6
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo11",
+    "type": "standard",
+    "author": [
+      {
+        "literal": "示例标准委员会"
+      }
+    ],
+    "title": "数据交换规范",
+    "number": "TEST 1-2022",
+    "publisher-place": "北京",
+    "publisher": "范例出版社",
+    "issued": {
+      "date-parts": [
+        [
+          2022
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo12",
+    "type": "standard",
+    "author": [
+      {
+        "literal": "Example Standards Board"
+      }
+    ],
+    "title": "Metadata records",
+    "number": "TEST 2:2024",
+    "publisher-place": "Bern",
+    "publisher": "ESB",
+    "issued": {
+      "date-parts": [
+        [
+          2024
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo13",
+    "type": "webpage",
+    "author": [
+      {
+        "literal": "示例图书馆"
+      }
+    ],
+    "title": "查阅指南",
+    "URL": "https://example.org/guide",
+    "issued": {
+      "date-parts": [
+        [
+          2024,
+          1,
+          3
+        ]
+      ]
+    },
+    "accessed": {
+      "date-parts": [
+        [
+          2025,
+          2,
+          4
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo14",
+    "type": "webpage",
+    "author": [
+      {
+        "literal": "Research and Design"
+      }
+    ],
+    "title": "Catalog help",
+    "URL": "https://example.org/help",
+    "issued": {
+      "date-parts": [
+        [
+          2025,
+          4,
+          30
+        ]
+      ]
+    },
+    "accessed": {
+      "date-parts": [
+        [
+          2025,
+          5,
+          3
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo15",
+    "type": "report",
+    "author": [
+      {
+        "literal": "于小春"
+      },
+      {
+        "literal": "王明"
+      },
+      {
+        "literal": "田池"
+      }
+    ],
+    "title": "馆藏调研",
+    "publisher-place": "广州",
+    "publisher": "示例研究院",
+    "number": "TR-9",
+    "issued": {
+      "date-parts": [
+        [
+          2023
+        ]
+      ]
+    }
+  },
+  {
+    "id": "demo16",
+    "type": "report",
+    "author": [
+      {
+        "family": "Hill",
+        "given": "Alex"
+      }
+    ],
+    "title": "Open archives",
+    "publisher-place": "Leeds",
+    "publisher": "Demo Group",
+    "issued": {
+      "date-parts": [
+        [
+          2022
+        ]
+      ]
+    }
+  }
+]

@@ -23,7 +23,7 @@ fn Library::check(lib : Library) -> Unit {
     }
     let required = ["title", "year"]
     let extra = match e.kind {
-      Journal => ["container", "volume", "pages"]
+      Journal => ["container", "pages"]
       Conference => ["container", "place", "publisher", "pages"]
       Book | Thesis | Report => ["place", "publisher"]
       Standard => ["number", "place", "publisher"]

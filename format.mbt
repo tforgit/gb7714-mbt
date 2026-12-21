@@ -1,0 +1,285 @@
+///|
+fn chinese(e : Entry) -> Bool {
+  let lang = e.field("language").to_lower()
+  if lang != "" {
+    return lang.has_prefix("zh") || lang == "chinese" || lang == "中文"
+  }
+  han(e.field("title")) || (!e.authors.is_empty() && han(e.authors[0]))
+}
+
+///|
+fn author_line(e : Entry) -> String {
+  if e.authors.is_empty() {
+    return ""
+  }
+  let zh = chinese(e)
+  let sep = if zh { "，" } else { ", " }
+  if e.authors.length() <= 3 {
+    return e.authors.join(sep)
+  }
+  e.authors[:3].to_owned().join(sep) + (if zh { "，等" } else { ", et al." })
+}
+
+///|
+fn join_parts(a : String, sep : String, b : String) -> String {
+  if a == "" {
+    b
+  } else if b == "" {
+    a
+  } else {
+    a + sep + b
+  }
+}
+
+///|
+fn sentence(s : String) -> String {
+  if s == "" || s.has_suffix(".") {
+    s
+  } else {
+    s + "."
+  }
+}
+
+///|
+fn mark(e : Entry) -> String {
+  let tag = match e.kind {
+    Journal => "J"
+    Book => "M"
+    Conference => "C"
+    Thesis => "D"
+    Patent => "P"
+    Standard => "S"
+    Report => "R"
+    Web => "EB"
+    Other => "Z"
+  }
+  if e.kind == Web || e.field("url") != "" {
+    "[\{tag}/OL]"
+  } else {
+    "[\{tag}]"
+  }
+}
+
+///|
+fn publication(e : Entry, numeric : Bool) -> String {
+  let year = if numeric { e.field("year") } else { "" }
+  let date = e.field("date")
+  let publisher = join_parts(e.field("place"), ": ", e.field("publisher"))
+  let pages = e.field("pages")
+  match e.kind {
+    Journal => {
+      let issue = e.field("issue")
+      let mut details = join_parts(year, ", ", e.field("volume"))
+      if issue != "" {
+        details += "(\{issue})"
+      }
+      let name = e.field("container")
+      let sep = if details.has_prefix("(") { "" } else { ", " }
+      join_parts(join_parts(name, sep, details), ": ", pages)
+    }
+    Patent => if numeric || date.length() > 4 { date } else { "" }
+    Web => {
+      let dated = if date.length() > 4 { "(\{date})" } else { year }
+      join_parts(publisher, " ", dated)
+    }
+    _ => join_parts(join_parts(publisher, ", ", year), ": ", pages)
+  }
+}
+
+///|
+fn edition(e : Entry) -> String {
+  let v = e.field("edition")
+  if v == "" || v == "1" {
+    return ""
+  }
+  if !v.iter().all(c => c.is_ascii_digit()) {
+    return v
+  }
+  if chinese(e) {
+    return v + "版"
+  }
+  let ending = if v.has_suffix("11") || v.has_suffix("12") || v.has_suffix("13") {
+    "th"
+  } else if v.has_suffix("1") {
+    "st"
+  } else if v.has_suffix("2") {
+    "nd"
+  } else if v.has_suffix("3") {
+    "rd"
+  } else {
+    "th"
+  }
+  v + ending + " ed"
+}
+
+///|
+fn render_entry(
+  e : Entry,
+  creator : String,
+  numeric : Bool,
+  suffix : String,
+) -> String {
+  let mut title = e.field("title")
+  if e.kind == Patent || e.kind == Standard || e.kind == Report {
+    title = join_parts(title, ": ", e.field("number"))
+  }
+  title += mark(e)
+  if e.kind == Conference {
+    title = join_parts(title, "//", e.field("container"))
+  }
+  let head = if numeric {
+    creator
+  } else {
+    join_parts(creator, ", ", e.field("year") + suffix)
+  }
+  let mut body = join_parts(sentence(head), " ", title)
+  if e.kind == Book && edition(e) != "" {
+    body = sentence(body) + " " + edition(e)
+  }
+  let pubinfo = publication(e, numeric)
+  if pubinfo != "" {
+    body = sentence(body) + " " + pubinfo
+  }
+  let accessed = e.field("accessed")
+  if accessed != "" {
+    body += "[\{accessed}]"
+  }
+  let url = e.field("url")
+  let doi = e.field("doi")
+  if url != "" {
+    body = sentence(body) + " " + url
+  }
+  if doi != "" && !url.to_lower().contains(doi.to_lower()) {
+    body = sentence(body) + " DOI:" + doi
+  }
+  sentence(body)
+}
+
+///|
+/// Keep Markdown inert when titles contain underscores, links or inline HTML.
+fn markdown(s : String) -> String {
+  let out = StringBuilder()
+  for c in s {
+    if c == '&' {
+      out.write_string("&amp;")
+    } else {
+      if "\\[]*_\u0060<>|~#!".contains_char(c) {
+        out.write_char('\\')
+      }
+      out.write_char(c)
+    }
+  }
+  out.to_string()
+}
+
+///|
+/// Use one ICU collator per module. Other backends can provide explicit sortkey values.
+#cfg(target="js")
+extern "js" fn compare_zh(a : String, b : String) -> Int32 =
+  #| (function () {
+  #|   const collator = new Intl.Collator("zh-Hans-u-co-pinyin");
+  #|   return (a,b) => collator.compare(a,b);
+  #| })()
+
+///|
+#cfg(not(target="js"))
+fn compare_zh(a : String, b : String) -> Int32 {
+  a.compare(b)
+}
+
+///|
+priv struct Row {
+  entry : Entry
+  creator : String
+  zh : Bool
+  key : String
+  group : (String, String)
+  index : Int32
+}
+
+///|
+fn compare_rows(a : Row, b : Row) -> Int32 {
+  if a.zh != b.zh {
+    return if a.zh { -1 } else { 1 }
+  }
+  let order = if a.zh { compare_zh(a.key, b.key) } else { a.key.compare(b.key) }
+  if order != 0 {
+    return order
+  }
+  let years = a.entry.field("year").compare(b.entry.field("year"))
+  if years != 0 {
+    return years
+  }
+  let titles = a.entry.field("title").compare(b.entry.field("title"))
+  if titles != 0 {
+    titles
+  } else {
+    a.index.compare(b.index)
+  }
+}
+
+///|
+fn letters(n : Int32) -> String {
+  let last = (97 + n % 26).unsafe_to_char().to_string()
+  if n < 26 {
+    last
+  } else {
+    letters(n / 26 - 1) + last
+  }
+}
+
+///|
+/// Render a complete bibliography without a trailing newline. Does not mutate the input.
+pub fn Library::render(
+  lib : Library,
+  style~ : Style = Numeric,
+  format~ : Format = Text,
+) -> String {
+  let numeric = style == Numeric
+  let lines : Array[String] = []
+  fn output(s : String) -> Unit {
+    lines.push(if format == Markdown { "- " + markdown(s) } else { s })
+  }
+  if numeric {
+    for i, e in lib.entries {
+      output("[\{i+1}] " + render_entry(e, author_line(e), true, ""))
+    }
+  } else {
+    let totals : Map[(String, String), Int32] = Map([])
+    let used : Map[(String, String), Int32] = Map([])
+    let rows : Array[Row] = lib.entries.mapi((i, e) => {
+      let creator = author_line(e)
+      let group = (creator, e.field("year"))
+      let explicit = e.field("sortkey")
+      let key = if explicit != "" {
+        explicit
+      } else if creator == "" {
+        e.field("title")
+      } else {
+        creator
+      }
+      totals[group] = totals.get_or_default(group, 0) + 1
+      {
+        entry: e,
+        creator,
+        zh: chinese(e),
+        key: key.to_upper(),
+        group,
+        index: i,
+      }
+    })
+    rows.sort_by(compare_rows)
+    for row in rows {
+      let mut suffix = ""
+      if totals[row.group] > 1 &&
+        row.creator != "" &&
+        row.entry.field("year") != "" {
+        let n = used.get_or_default(row.group, 0)
+        suffix = letters(n)
+        used[row.group] = n + 1
+      }
+      output(render_entry(row.entry, row.creator, false, suffix))
+    }
+  }
+  lines.join("\n")
+}
