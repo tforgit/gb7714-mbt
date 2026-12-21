@@ -1,0 +1,22 @@
+[
+  {"id":"std","type":"standard","number":"LAB 1—2025","title":"水文数据交换","sortkey":"水文数据交换"},
+  {"id":"data","type":"dataset","author":[{"literal":"周岚"}],"title":"湖泊观测","version":"V2.1","publisher":"水文中心",
+   "issued":{"date-parts":[[2025,5,3]]},"accessed":{"date-parts":[[2025,10,1]]},"URL":"https://example.org/lakes","CSTR":"CSTR:12345.demo.L1"},
+  {"id":"pp","type":"article","genre":"preprint","author":[{"family":"Doe","given":"Jane"}],"title":"River sampling","version":"V2","publisher":"Lab Archive",
+   "issued":{"date-parts":[[2024,5,6]]},"accessed":{"date-parts":[[2025,1,2]]},"URL":"https://doi.org/10.5555/pp.2","DOI":"10.5555/pp.2"},
+  {"id":"map","type":"map","author":[{"family":"周","given":"岚"}],"title":"流域图","scale":"1:50 000","edition":2,"publisher-place":"北京",
+   "publisher":"示例社","issued":{"date-parts":[[2022]]},"dimensions":"80 cm × 60 cm"},
+  {"id":"news","type":"article-newspaper","author":[{"literal":"周岚"}],"title":"河道治理","container-title":"示例日报","issued":{"date-parts":[[2023,8,7]]},"section":"03"},
+  {"id":"file","type":"archive","author":[{"literal":"周岚"}],"title":"水文观测记录","archive_location":"A-12","archive-place":"南京",
+   "archive":"示例档案馆","issued":{"date-parts":[[1990,7,6]]},"page":"8"},
+  {"id":"series","type":"periodical","author":[{"literal":"Lake Society"}],"title":"River surveys","issued":{"date-parts":[[2000]]},
+   "volume":1,"issue":1,"endyear":2010,"endvolume":11,"endissue":4,"publisher-place":"Bath","publisher":"Lab"},
+  {"id":"talk","type":"paper-conference","author":[{"family":"Wang","given":"Shanshan"}],"nameformat":"pinyin","title":"Runoff",
+   "event-title":"Data Forum","event-date":{"date-parts":[[2025,4,3]]},"page":"9"},
+  {"id":"report","type":"report","author":[{"family":"Doe","given":"Jane"}],"title":"Water quality","number":"TR-7",
+   "issued":{"date-parts":[[2024,8,2]]},"page":"5-8"},
+  {"id":"journal","type":"article-journal","author":[{"family":"Doe","given":"Jane"}],"title":"Early view","container-title":"Water",
+   "issued":{"date-parts":[[2023,1,2]]},"URL":"https://example.org/early","accessed":{"date-parts":[[2026,1,2]]},"DOI":"10.5555/w.1"},
+  {"id":"web","type":"webpage","title":"水文数据库入口","URL":"https://example.org/water","accessed":{"date-parts":[[2026,8,12]]}},
+  {"id":"pat","type":"patent","author":[{"literal":"东湖实验室"}],"title":"水位传感器","number":"CN-TEST-42","issued":{"date-parts":[[2021,4,5]]},"page":"6"}
+]

@@ -61,6 +61,12 @@ pub(all) enum Kind {
   Standard
   Web
   Report
+  Dataset
+  Preprint
+  Archive
+  MapSheet
+  Newspaper
+  Periodical
   Other
 }
 

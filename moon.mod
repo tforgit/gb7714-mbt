@@ -1,6 +1,6 @@
 name = "tforgit/gb7714"
 
-version = "0.3.0"
+version = "0.4.0"
 
 readme = "README.md"
 
@@ -12,4 +12,4 @@ keywords = [ "bibliography", "bibtex", "csl", "gb7714" ]
 
 preferred_target = "js"
 
-description = "Offline GB/T 7714-2015 bibliography formatter for BibTeX and CSL-JSON"
+description = "Offline GB/T 7714-2015 and 2025 bibliography formatter for BibTeX and CSL-JSON"

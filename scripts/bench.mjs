@@ -9,15 +9,16 @@ const n = 10000
 const data = Array.from({length:n},(_,i)=>
   '@article{k'+i+',author={Jane Doe},title={Records '+(n-i)+'},journal={Demo},year=2024,volume=1,pages={2--3},doi={10.5555/'+i+'}}'
 ).join('\n')
-for (const style of ['numeric','author-year']) {
+for (const [standard,style] of [['2015','numeric'],['2015','author-year'],['2025','numeric'],['2025','author-year']]) {
   const start = performance.now()
-  const r = spawnSync(process.execPath,[cli,'-','--input','bibtex','--style',style,'--strict'],
+  const r = spawnSync(process.execPath,[cli,'-','--input','bibtex','--style',style,'--standard',standard,'--strict'],
     {encoding:'utf8',input:data,maxBuffer:8*1024*1024,timeout:60000})
   const ms = Math.round(performance.now()-start)
   assert.equal(r.status,0,r.stderr?.slice(0,300) || r.error?.message)
   assert.equal(r.stdout.trimEnd().split('\n').length,n)
   assert.equal(new Set(r.stdout.match(/DOI:10\.5555\/[0-9]+/g)).size,n)
-  console.log(style,n,'records',ms,'ms',Buffer.byteLength(r.stdout),'bytes')
+  assert.ok(r.stdout.includes(standard === '2025' ? 'Doe J' : 'DOE J'))
+  console.log(standard,style,n,'records',ms,'ms',Buffer.byteLength(r.stdout),'bytes')
 }
 
 // Alternate sources at every citation. Each key is then cited again in reverse.

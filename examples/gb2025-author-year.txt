@@ -1,0 +1,12 @@
+东湖实验室, 2021. 水位传感器: CN-TEST-42[P]. 2021-04-05: 6.
+LAB 1—2025 水文数据交换[S].
+佚名. 水文数据库入口[EB/OL]. [2026-08-12]. https://example.org/water.
+周岚, 1990. 水文观测记录: A-12[A]. 南京: 示例档案馆, 1990-07-06: 8.
+周岚, 2022. 流域图. 1:50 000[CM]. 2版. 北京: 示例社. 80 cm × 60 cm.
+周岚, 2023. 河道治理[N]. 示例日报, 2023-08-07(03).
+周岚, 2025. 湖泊观测[DS/OL]. V2.1. 水文中心 (2025-05-03) [2025-10-01]. https://example.org/lakes. CSTR:12345.demo.L1.
+Doe J, 2023. Early view[J/OL]. Water, 2023-01-02. https://example.org/early. DOI:10.5555/w.1.
+Doe J, 2024a. River sampling[PP/OL]. V2. Lab Archive (2024-05-06) [2025-01-02]. https://doi.org/10.5555/pp.2.
+Doe J, 2024b. Water quality: TR-7[R]. 2024-08-02: 5-8.
+Lake Society, 2000. River surveys[J]. 2000, 1(1)-2010, 11(4). Bath: Lab.
+Wang Shanshan, 2025. Runoff[C]//Data Forum: 9.

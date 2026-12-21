@@ -2,6 +2,7 @@
 fn Library::check(lib : Library) -> Unit {
   let keys : Map[String, String] = Map([])
   let dois : Map[String, String] = Map([])
+  let pids : Map[String, String] = Map([])
   let titles : Map[String, String] = Map([])
   for e in lib.entries {
     fn warn(code : String, msg : String) -> Unit {
@@ -26,6 +27,11 @@ fn Library::check(lib : Library) -> Unit {
     }
     if lib.standard == Gb2025 {
       lib.check_2025(e)
+      for name in ["cstr", "urn"] {
+        if e.fields.get(name) is Some(pid) {
+          index(pids, pid, "duplicate-" + name)
+        }
+      }
     } else {
       let required = ["title", "year"]
       let extra = match e.kind {
@@ -35,7 +41,7 @@ fn Library::check(lib : Library) -> Unit {
         Standard => ["number", "place", "publisher"]
         Patent => ["number"]
         Web => ["url"]
-        Other => []
+        _ => []
       }
       required.append(extra)
       if e.kind == Web || e.field("url") != "" {

@@ -103,7 +103,12 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
     let key = prop(obj, "id")
     let fields : Map[String, String] = Map([])
     for k, v in data {
-      fields[k.to_lower()] = if k == "issued" || k == "accessed" {
+      fields[k.to_lower()] = if k == "issued" ||
+        k == "accessed" ||
+        (
+          lib.standard == Gb2025 &&
+          ["modified", "updated", "created", "event-date"].contains(k)
+        ) {
         csl_date(v, msg => lib.warn(source, key, "invalid-date", k + " " + msg))
       } else {
         scalar(v)

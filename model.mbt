@@ -19,6 +19,12 @@ pub(all) enum Kind {
   Standard
   Web
   Report
+  Dataset
+  Preprint
+  Archive
+  MapSheet
+  Newspaper
+  Periodical
   Other
 }
 
@@ -206,7 +212,18 @@ fn Library::add(
   translators : NameList,
   f : Map[String, String],
 ) -> Unit {
-  let kind = match raw.to_lower() {
+  let ty = raw.to_lower()
+  let modern = self.standard == Gb2025
+  let kind = match ty {
+    "dataset" if modern => Dataset
+    "preprint" if modern => Preprint
+    "archive" | "archival-document" if modern => Archive
+    "map" if modern => MapSheet
+    "newspaper" | "article-newspaper" | "newsarticle" if modern => Newspaper
+    "periodical" if modern => Periodical
+    "website" if modern => Web
+    "article" | "misc" | "online" | "unpublished" if modern && is_preprint(f) =>
+      Preprint
     "article" | "article-journal" => Journal
     "book" => Book
     "chapter" | "incollection" | "inbook" => Chapter
@@ -227,7 +244,16 @@ fn Library::add(
       Other
     }
   }
-  let date = first(f, ["date", "issued", "year"])
+  let date = if modern && kind is (Web | Preprint | Dataset) {
+    first(f, ["modified", "updated", "date", "issued", "created", "year"])
+  } else if modern &&
+    kind is (Conference | Proceedings) &&
+    first(f, ["eventtitle", "event-title", "event"]) != "" &&
+    first(f, ["booktitle", "container-title", "crossref"]) == "" {
+    first(f, ["eventdate", "event-date", "date", "issued", "year"])
+  } else {
+    first(f, ["date", "issued", "year"])
+  }
   let year = year_of(date)
   let url = first(f, ["url"])
   let supplied = doi_id(first(f, ["doi"]))
@@ -263,10 +289,16 @@ fn Library::add(
     "language": first(f, ["language", "langid"]),
     "sortkey": first(f, ["sortkey"]),
   }
-  if self.standard == Gb2025 {
+  if modern {
+    supplement_2025(kind, f, fields)
     for name in ["cstr", "urn"] {
-      if f.get(name) is Some(v) {
-        fields[name] = v
+      if f.get(name) is Some(v) && v != "" {
+        let pid = labeled_pid(name.to_upper(), v)
+        if pid == "" {
+          self.warn(source, key, "invalid-pid", "空的永久标识符 " + name)
+        } else {
+          fields[name] = pid
+        }
       }
     }
     let carrier = first(f, ["carrier"]).to_upper()

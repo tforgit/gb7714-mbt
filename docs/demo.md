@@ -40,7 +40,17 @@ printf 'river\nmissing\n' | node bin/gb7714.cjs examples/chapters.json --order -
 
 对照[清单](../examples/order.txt)和[预期输出](../examples/ordered.txt)。第 1 条章节和第 3 条章节来自 JSON，第 2 条会议论文来自 BibTeX。river 出现两次，会议录只提供出版信息。第二条命令故意写错一个键，报告应定位到清单第 2 行并返回 1。
 
-## 5. 重跑验证
+## 5. 对照标准版本
+
+```sh
+node bin/gb7714.cjs examples/verified.bib --strict
+node bin/gb7714.cjs examples/verified.bib --standard 2025 --strict
+node bin/gb7714.cjs examples/gb2025.json --standard 2025 --style author-year --strict
+```
+
+先比较两行 Turing 姓氏，再找新样例中的标准编号、数据集平台与 CSTR、预印本版本和 DOI 链接。两篇 Doe 的作品按题名分配 2024a 和 2024b。试着在临时副本中删掉预印本的 accessed，再运行 `--standard 2025 --check --report-json`，应指向第 3 条并返回 3。规则依据见[两版差异](standards.md)。
+
+## 6. 重跑验证
 
 ```sh
 node scripts/verify.mjs bin/gb7714.cjs

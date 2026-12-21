@@ -53,7 +53,7 @@ try {
   assert.equal(run(['-','--input','bibtex'],0,read(bib)).stdout,read('examples/numeric.txt'))
   assert.equal(run(['-','--input','csl'],0,'\ufeff'+read(csl)).stdout,read('examples/numeric.txt'))
   assert.match(run(['-h']).stdout,/--style/)
-  assert.match(run(['--version']).stdout,/0\.3\.0/)
+  assert.match(run(['--version']).stdout,/0\.4\.0/)
   for (const args of [[],['-'],['-','-','--input','bibtex'],['--unknown'],[bib,'--style','foo'],[bib,'--format','xml'],[bib,'--output'],[bib,'--report','--report-json']]) {
     assert.match(run(args,2).stderr,/--help/)
   }
@@ -175,7 +175,43 @@ try {
   assert.equal(read(dest),expectedMerged)
   const current = run([...books,'--standard','2025','--order',manifest,'--strict'])
   assert.equal(current.stdout,ordered.replace('RAY J','Ray J').replace('FOX C','Fox C').replace('FOX A','Fox A').replace('LEE S','Lee S').replace('[2025-01-08]',''))
-  console.log('CLI OK · '+checks+' runs · 20 paired references, including chapters × 2 formats of input × 2 styles')
+  for (const style of ['numeric','author-year']) {
+    const expected = read('examples/gb2025-'+style+'.txt')
+    assert.equal(expected.trimEnd().split('\n').length,12)
+    const outputs = []
+    for (const ext of ['bib','json']) {
+      const args = ['examples/gb2025.'+ext,'--standard','2025','--style',style,'--strict']
+      const result = run(args)
+      assert.equal(result.stdout,expected)
+      assert.equal(result.stderr,'')
+      const md = run([...args,'--format','markdown']).stdout
+      assert.ok(md.includes('\\[DS/OL\\]') && md.includes('\\[PP/OL\\]'))
+      outputs.push(md)
+    }
+    assert.equal(outputs[0],outputs[1])
+  }
+  // Two old reports carry a year but no release day. Do not fabricate one.
+  for (const file of [bib,csl]) {
+    const migration = JSON.parse(run([file,'--standard','2025','--check','--report-json'],3).stderr)
+    assert.deepEqual(migration.map(d => [d.key,d.code]),[['demo15','incomplete-date'],['demo16','incomplete-date']])
+    assert.match(migration[0].source,file===bib ? /^line [0-9]+$/ : /^item 15$/)
+  }
+  const pair = ['examples/gb2025.bib','examples/gb2025.json']
+  const checked25 = run([pair[1],'--standard','2025','--check','--report-json'])
+  assert.deepEqual(JSON.parse(checked25.stderr),[])
+  assert.equal(checked25.stdout,'')
+  const collision25 = run([...pair,'--standard','2025','--order','-','--report-json','-o',dest],1,'data')
+  assert.equal(JSON.parse(collision25.stderr)[0].code,'order-ambiguous')
+  assert.equal(read(dest),expectedMerged)
+  const legacy25 = JSON.parse(run([pair[0],'--standard','2015','--check','--report-json'],3).stderr)
+  assert.ok(legacy25.some(d=>d.key==='data' && d.code==='unknown-type'))
+  const invalid25 = run(['--input','csl','-','--standard','2025','--check','--report-json'],3,'{"id":"p","type":"preprint","title":"A","accessed":{"date-parts":[[2025,2,29]]}}')
+  assert.deepEqual(JSON.parse(invalid25.stderr).map(d=>d.code),['missing','invalid-date'])
+  const ordered25 = run([pair[1],'--standard','2025','--strict','--order','-','-o',dest],0,'pp\ndata\npp')
+  assert.equal(ordered25.stdout,'')
+  const rows25 = read('examples/gb2025-numeric.txt').split('\n')
+  assert.equal(read(dest),rows25[2].replace('[3]','[1]')+'\n'+rows25[1]+'\n')
+  console.log('CLI OK · '+checks+' runs · 20 legacy + 12 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})
 }

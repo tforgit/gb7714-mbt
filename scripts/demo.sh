@@ -28,3 +28,18 @@ printf '\n按首次引用顺序，从 BibTeX 和 CSL-JSON 中选取三条文献\
 node "$cli" examples/conference.bib examples/chapters.json --order examples/order.txt --strict > "$out"
 diff -u examples/ordered.txt "$out"
 cat "$out"
+
+printf '\n同一篇论文，先按 2015 版再按 2025 版显示姓氏\n'
+for standard in 2015 2025; do
+  node "$cli" examples/verified.bib --standard "$standard" --strict > "$out"
+  printf '%s  ' "$standard"
+  head -n 1 "$out"
+done
+for style in numeric author-year; do
+  for ext in bib json; do
+    node "$cli" "examples/gb2025.$ext" --standard 2025 --style "$style" --strict > "$out"
+    diff -u "examples/gb2025-$style.txt" "$out"
+  done
+done
+printf '\n2025 版的 12 条样例已逐字比对两种输入和两种体制。以下三条由引用清单选出。\n'
+printf 'std\ndata\npp\n' | node "$cli" examples/gb2025.json --standard 2025 --order - --strict

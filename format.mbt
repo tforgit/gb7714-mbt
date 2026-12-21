@@ -69,7 +69,12 @@ fn sentence(s : String) -> String {
 ///|
 fn mark(e : Entry) -> String {
   let tag = match e.kind {
-    Journal => "J"
+    Journal | Periodical => "J"
+    Dataset => "DS"
+    Preprint => "PP"
+    Archive => "A"
+    MapSheet => "CM"
+    Newspaper => "N"
     Book | Chapter => "M"
     Conference | Proceedings => "C"
     Thesis => "D"
@@ -82,7 +87,7 @@ fn mark(e : Entry) -> String {
   let medium = e.field("carrier")
   if medium != "" {
     "[\{tag}/\{medium}]"
-  } else if e.kind == Web || e.field("url") != "" {
+  } else if needs_visit(e) || e.field("url") != "" {
     "[\{tag}/OL]"
   } else {
     "[\{tag}]"
@@ -98,7 +103,22 @@ fn publication(e : Entry, numeric : Bool, modern : Bool) -> String {
   if modern {
     let shown_date = if numeric || date.length() > 4 { date } else { "" }
     match e.kind {
-      Standard | Web => return ""
+      Standard | Web | Dataset | Preprint => return ""
+      Newspaper => {
+        let issue = e.field("issue")
+        let edition = if issue == "" { "" } else { "(\{issue})" }
+        return join_parts(e.field("container"), ", ", shown_date + edition)
+      }
+      Archive =>
+        return join_parts(join_parts(imprint(e), ", ", shown_date), ": ", pages)
+      MapSheet =>
+        return join_parts(
+          join_parts(imprint(e), ", ", year),
+          ". ",
+          e.field("dimensions"),
+        )
+      Periodical => return serial_publication(e, numeric)
+      Proceedings | Conference => if meeting_only(e) { return "" }
       Patent | Report => return join_parts(shown_date, ": ", pages)
       Journal =>
         if online_first(e) {
@@ -178,11 +198,24 @@ fn render_entry(
   let numbered_standard = modern && e.kind == Standard
   if numbered_standard {
     title = join_parts(e.field("number"), " ", title)
-  } else if e.kind == Patent || e.kind == Standard || e.kind == Report {
+  } else if e.kind == MapSheet {
+    title = join_parts(title, ". ", e.field("scale"))
+  } else if e.kind is (Patent | Standard | Report | Archive) {
     title = join_parts(title, ": ", e.field("number"))
   }
   title += mark(e)
-  if e.kind == Conference || e.kind == Chapter {
+  if modern && meeting_only(e) {
+    let event = join_parts(
+      e.field("event"),
+      ", ",
+      if numeric {
+        e.field("year")
+      } else {
+        ""
+      },
+    )
+    title = join_parts(title, "//", join_parts(event, ": ", e.field("pages")))
+  } else if e.kind == Conference || e.kind == Chapter {
     let credit = translator_credit(e)
     if credit != "" {
       title = sentence(title) + " " + credit
@@ -204,13 +237,13 @@ fn render_entry(
     join_parts(creator, ", ", e.field("year") + suffix)
   }
   let mut body = join_parts(sentence(head), " ", title)
-  if e.kind == Book || (modern && e.kind == Journal) {
+  if e.kind == Book || (modern && e.kind is (Journal | Newspaper)) {
     let credit = translator_credit(e)
     if credit != "" {
       body = sentence(body) + " " + credit
     }
   }
-  if e.kind is (Book | Chapter) {
+  if e.kind is (Book | Chapter | MapSheet) {
     let ed = edition(e)
     if ed != "" {
       body = sentence(body) + " " + ed
@@ -229,7 +262,15 @@ fn render_entry(
       ""
     }
     let visit = if accessed == "" { "" } else { "[\{accessed}]" }
-    let dates = join_parts(event, " ", visit)
+    let version = e.field("version")
+    if version != "" {
+      body = sentence(body) + " " + version
+    }
+    let dates = join_parts(
+      e.field("platform"),
+      " ",
+      join_parts(event, " ", visit),
+    )
     if dates != "" {
       body = sentence(body) + " " + dates
     }

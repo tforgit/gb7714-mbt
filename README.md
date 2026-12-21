@@ -2,7 +2,14 @@
 
 用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本或 Markdown。文献留在本地，运行时不联网。
 
-**0.3.0** 可以把多人分别导出的 .bib 和 .json 合在一起，按正文首次引用顺序生成书目。引用书中一章时，作者、章名和页码属于章节，编者、书名与版次可从母书继承。重复键会定位到具体文件，方便合作者核对。
+**0.4.0 支持双标准。** 旧命令继续使用 2015 版，按现行版要求交稿时加 `--standard 2025`。新版本可处理预印本、数据集、档案、报纸、地图和整刊。两个标准都可混合导入多份文献，按引用键清单生成书目。详见[标准差异和字段说明](docs/standards.md)。
+
+| 同一输入 | 默认 2015 | 选择 2025 |
+| --- | --- | --- |
+| 西文作者 Turing, A.M. | TURING A M | Turing A M |
+| 有 URL 的图书、期刊论文 | 检查并输出引用日期 | 省略引用日期 |
+| 标准 | 责任者、标准名、编号及出版项 | 编号在前，后接标准名和类型标识 |
+| 预印本与数据集 | 沿用原有未知类型提示 | 独立的 [PP/OL]、[DS/OL] 模板 |
 
 ## 30 秒复核两篇论文和一份引用清单
 
@@ -12,7 +19,7 @@
 sh scripts/demo.sh
 ```
 
-演示先逐字核对两篇真实论文的四组输出，再用一份包含重复引用的清单，从两份示例文件中选出三条文献。任意一处差异都会让脚本失败。[原始书目、出版方链接及手写期望](docs/sources.md) 可供独立复核。发布包内已有编译结果时，演示仅使用 Node.js 和常用 Shell 工具。
+演示先逐字核对两篇真实论文的四组输出，再用一份包含重复引用的清单，从两份示例文件中选出三条文献。另用 12 条 2025 版样例对照两种输入和两种体制。任意一处差异都会让脚本失败。[原始书目、出版方链接及手写期望](docs/sources.md) 可供独立复核。发布包内已有编译结果时，演示仅使用 Node.js 和常用 Shell 工具。
 
 [运行与安装](#运行) · [命令行参数](#命令行) · [库接口](#作为库使用) · [实测报告](TESTS.md) · [演示指南](docs/demo.md)
 
@@ -53,6 +60,7 @@ sh scripts/demo.sh
 **带预编译程序的作品包**可直接运行以下命令。若使用 GitHub 的 Download ZIP 或 git clone，请按后面的源码版步骤运行。
 
 ```sh
+node bin/gb7714.cjs examples/gb2025.bib --standard 2025 --strict
 node bin/gb7714.cjs examples/mixed.bib --strict
 node bin/gb7714.cjs examples/mixed.json --style author-year --format markdown -o references.md
 node bin/gb7714.cjs examples/issues.bib --report
@@ -137,9 +145,12 @@ fn bibliography(input : String) -> String {
 ```sh
 moon run cmd/gb7714 -- examples/verified.bib --standard 2015 --strict
 moon run cmd/gb7714 -- examples/verified.bib --standard 2025 --strict
+moon run cmd/gb7714 -- examples/gb2025.json --standard 2025 --style author-year --strict
 ```
 
 比较第一位作者的姓氏大小写。库调用在解析时传入 `standard=Gb2025`，例如 `@gb.parse_csl(text, standard=Gb2025)`。未指定时全部入口采用 `Gb2015`。切换标准需重新解析原始文献，避免姓名缩写造成不可逆的信息损失。版本与顺序编码或著者年体制分别设置。
+
+2025 版支持[新样例](examples/gb2025.bib)及其[等价 JSON](examples/gb2025.json)。可在[顺序编码](examples/gb2025-numeric.txt)和[著者年输出](examples/gb2025-author-year.txt)中对照使用效果。迁移前用 `--standard 2025 --check --report-json` 检查原有输入，尤其注意预印本、数据集的引用日期和报告的完整发布日期。
 
 ## 2015 版著录规则和数据约定
 
@@ -168,10 +179,10 @@ moon run cmd/gb7714 -- examples/verified.bib --standard 2025 --strict
 
 ## 适用边界
 
-这是 2015 版的常用子集。未覆盖多卷书、完整 TeX 宏、数学排版或正文引文提取。crossref 支持会议论文到会议录、书中章节到图书的单层继承。重音命令和字母大小写处理限于常见拉丁字符。CSL 日期范围只取首组日期。简写姓名、姓名词缀和多音字需要人工复核。缺项不会联网补全，期刊无卷期的连续出版记录可能触发提示。mixed 与 issues 中的 DOI、网址和出版信息仅供测试。投稿前请按目标院校或期刊细则复核。
+两版均实现常用中英文书目子集。2025 版的字段映射、严格模式检查项与未覆盖情形见[版本说明](docs/standards.md)。未覆盖多卷书、完整 TeX 宏、数学排版或正文引文提取。crossref 支持会议论文到会议录、书中章节到图书的单层继承。重音命令和字母大小写处理限于常见拉丁字符。CSL 日期范围只取首组日期。简写姓名、姓名词缀和多音字需要人工复核。缺项不会联网补全，期刊无卷期的连续出版记录可能触发提示。mixed 与 issues 中的 DOI、网址和出版信息仅供测试。投稿前请按目标院校或期刊细则复核。
 
 ## 实现与来源
 
-原创 MoonBit 实现，AI 参与接口设计、代码、测试和文档。输入适配后共用一套模板，查重建立三个索引，排序仅作用于副本。JS 互操作限于 Node 文件与进程操作、ICU 排序。详见 [技术方案和答辩要点](docs/design.md)。格式参考上述标准，字段参考 [CSL 数据模式](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)。未移植第三方格式化器。
+原创 MoonBit 实现，AI 参与接口设计、代码、测试和文档。输入适配后共用一套模板，查重使用哈希索引，排序仅作用于副本。JS 互操作限于 Node 文件与进程操作、ICU 排序。详见 [技术方案和答辩要点](docs/design.md)。格式参考上述标准，字段参考 [CSL 数据模式](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)。未移植第三方格式化器。
 
 源代码采用 [MIT](LICENSE) 许可证。发布包中的 JS 包含 MoonBit 标准库编译结果，随包附上相应许可证和 NOTICE。
