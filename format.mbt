@@ -8,16 +8,41 @@ fn chinese(e : Entry) -> Bool {
 }
 
 ///|
-fn author_line(e : Entry) -> String {
-  if e.authors.is_empty() {
+fn names_text(people : Array[String], more : Bool, zh : Bool) -> String {
+  let sep = if zh { "，" } else { ", " }
+  if people.is_empty() {
     return ""
   }
-  let zh = chinese(e)
-  let sep = if zh { "，" } else { ", " }
-  if e.authors.length() <= 3 {
-    return e.authors.join(sep)
+  if people.length() <= 3 && !more {
+    return people.join(sep)
   }
-  e.authors[:3].to_owned().join(sep) + (if zh { "，等" } else { ", et al." })
+  let shown = if people.length() > 3 { people[:3].to_owned() } else { people }
+  shown.join(sep) + (if zh { "，等" } else { ", et al." })
+}
+
+///|
+fn author_line(e : Entry, numeric : Bool) -> String {
+  let zh = chinese(e)
+  if !numeric && e.authors.is_empty() {
+    return if zh { "佚名" } else { "Anon" }
+  }
+  names_text(e.authors, e.more_authors, zh)
+}
+
+///|
+fn imprint(e : Entry) -> String {
+  let mut place = e.field("place")
+  let mut press = e.field("publisher")
+  if e.kind is (Book | Thesis | Conference | Standard | Report) &&
+    e.field("url") == "" {
+    if place == "" {
+      place = if chinese(e) { "[出版地不详]" } else { "[S.l.]" }
+    }
+    if press == "" {
+      press = if chinese(e) { "[出版者不详]" } else { "[s.n.]" }
+    }
+  }
+  join_parts(place, ": ", press)
 }
 
 ///|
@@ -64,7 +89,7 @@ fn mark(e : Entry) -> String {
 fn publication(e : Entry, numeric : Bool) -> String {
   let year = if numeric { e.field("year") } else { "" }
   let date = e.field("date")
-  let publisher = join_parts(e.field("place"), ": ", e.field("publisher"))
+
   let pages = e.field("pages")
   match e.kind {
     Journal => {
@@ -80,9 +105,9 @@ fn publication(e : Entry, numeric : Bool) -> String {
     Patent => if numeric || date.length() > 4 { date } else { "" }
     Web => {
       let dated = if date.length() > 4 { "(\{date})" } else { year }
-      join_parts(publisher, " ", dated)
+      join_parts(imprint(e), if date.length() > 4 { " " } else { ", " }, dated)
     }
-    _ => join_parts(join_parts(publisher, ", ", year), ": ", pages)
+    _ => join_parts(join_parts(imprint(e), ", ", year), ": ", pages)
   }
 }
 
@@ -125,7 +150,9 @@ fn render_entry(
   }
   title += mark(e)
   if e.kind == Conference {
-    title = join_parts(title, "//", e.field("container"))
+    let editors = names_text(e.editors.people, e.editors.more, chinese(e))
+    let container = join_parts(sentence(editors), " ", e.field("container"))
+    title = join_parts(title, "//", container)
   }
   let head = if numeric {
     creator
@@ -133,8 +160,20 @@ fn render_entry(
     join_parts(creator, ", ", e.field("year") + suffix)
   }
   let mut body = join_parts(sentence(head), " ", title)
-  if e.kind == Book && edition(e) != "" {
-    body = sentence(body) + " " + edition(e)
+  if e.kind == Book {
+    let names = names_text(e.translators.people, e.translators.more, chinese(e))
+    if names != "" {
+      let credit = if chinese(e) {
+        names + ", 译"
+      } else {
+        "Translated by " + names
+      }
+      body = sentence(body) + " " + credit
+    }
+    let ed = edition(e)
+    if ed != "" {
+      body = sentence(body) + " " + ed
+    }
   }
   let pubinfo = publication(e, numeric)
   if pubinfo != "" {
@@ -149,7 +188,7 @@ fn render_entry(
   if url != "" {
     body = sentence(body) + " " + url
   }
-  if doi != "" && !url.to_lower().contains(doi.to_lower()) {
+  if doi != "" && !doi_in_url(doi, url) {
     body = sentence(body) + " DOI:" + doi
   }
   sentence(body)
@@ -246,22 +285,16 @@ pub fn Library::render(
   }
   if numeric {
     for i, e in lib.entries {
-      output("[\{i+1}] " + render_entry(e, author_line(e), true, ""))
+      output("[\{i+1}] " + render_entry(e, author_line(e, true), true, ""))
     }
   } else {
     let totals : Map[(String, String), Int32] = Map([])
     let used : Map[(String, String), Int32] = Map([])
     let rows : Array[Row] = lib.entries.mapi((i, e) => {
-      let creator = author_line(e)
+      let creator = author_line(e, false)
       let group = (creator, e.field("year"))
       let explicit = e.field("sortkey")
-      let key = if explicit != "" {
-        explicit
-      } else if creator == "" {
-        e.field("title")
-      } else {
-        creator
-      }
+      let key = if explicit != "" { explicit } else { creator }
       totals[group] = totals.get_or_default(group, 0) + 1
       {
         entry: e,

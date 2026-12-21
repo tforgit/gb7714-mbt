@@ -27,12 +27,22 @@ pub(all) enum Format {
 }
 
 ///|
+/// The BibTeX sentinel "and others" indicates an incomplete list, never a person.
+pub struct NameList {
+  people : Array[String]
+  more : Bool
+}
+
+///|
 /// Author names are already normalized. Position is a BibTeX line or CSL item (1-based).
 pub struct Entry {
   key : String
   kind : Kind
   source : String
   authors : Array[String]
+  more_authors : Bool
+  editors : NameList
+  translators : NameList
   fields : Map[String, String]
 }
 
@@ -121,17 +131,54 @@ fn year_of(date : String) -> String {
 }
 
 ///|
-fn doi_id(s : String) -> String {
+/// A resolver query controls navigation and is not part of the DOI.
+fn resolver_id(s : String) -> String {
+  if s == "" {
+    return ""
+  }
+  let lower = s.to_lower()
   for
     prefix in [
       "https://doi.org/", "http://doi.org/", "http://dx.doi.org/", "https://dx.doi.org/",
-      "doi:",
     ] {
-    if s.to_lower().has_prefix(prefix) {
-      return s[prefix.length():].trim().to_owned()
+    if lower.has_prefix(prefix) {
+      let path = s[prefix.length():].split("?").next().unwrap_or("")
+      return path.split("#").next().unwrap_or("").trim().to_owned()
     }
   }
-  s
+  ""
+}
+
+///|
+fn doi_id(s : String) -> String {
+  let value = if s.to_lower().has_prefix("doi:") {
+    s[4:].trim().to_owned()
+  } else {
+    s
+  }
+  let resolved = resolver_id(value)
+  if resolved != "" {
+    resolved
+  } else {
+    value
+  }
+}
+
+///|
+fn doi_in_url(doi : String, url : String) -> Bool {
+  let id = doi.to_lower()
+  let resolved = resolver_id(url)
+  if resolved != "" {
+    return resolved.to_lower() == id
+  }
+  // Publisher links can carry a complete DOI followed by /full or a query.
+  if url.to_lower().split_once("/" + id) is Some((_, rest)) {
+    return rest == "" ||
+      rest.has_prefix("/") ||
+      rest.has_prefix("?") ||
+      rest.has_prefix("#")
+  }
+  false
 }
 
 ///|
@@ -141,7 +188,9 @@ fn Library::add(
   raw : String,
   key : String,
   source : String,
-  authors : Array[String],
+  byline : NameList,
+  editors : NameList,
+  translators : NameList,
   f : Map[String, String],
 ) -> Unit {
   let kind = match raw.to_lower() {
@@ -167,10 +216,14 @@ fn Library::add(
   let year = year_of(date)
   let url = first(f, ["url"])
   let supplied = doi_id(first(f, ["doi"]))
-  let doi = if supplied == "" && doi_id(url) != url {
-    doi_id(url)
-  } else {
-    supplied
+  let resolved = resolver_id(url)
+  let doi = if supplied == "" { resolved } else { supplied }
+  if supplied != "" &&
+    resolved != "" &&
+    supplied.to_lower() != resolved.to_lower() {
+    self.warn(
+      source, key, "doi-conflict", "DOI 与解析链接不一致，保留两者",
+    )
   }
   let fields = {
     "title": first(f, ["title"]),
@@ -195,5 +248,19 @@ fn Library::add(
     "language": first(f, ["language", "langid"]),
     "sortkey": first(f, ["sortkey"]),
   }
-  self.entries.push({ key, kind, source, authors, fields, })
+  let lead = if byline.people.is_empty() && (kind == Book || kind == Report) {
+    editors
+  } else {
+    byline
+  }
+  self.entries.push({
+    key,
+    kind,
+    source,
+    authors: lead.people,
+    more_authors: lead.more,
+    editors,
+    translators,
+    fields,
+  })
 }

@@ -18,14 +18,21 @@ fn prop(obj : Json, key : String) -> String {
 }
 
 ///|
-fn csl_date(obj : Json) -> String {
-  if obj is Object(o) && o.get("date-parts") is Some(Array([Array(parts), ..])) {
+fn csl_date(obj : Json, warn : (String) -> Unit) -> String {
+  if obj is Object(o) && o.get("date-parts") is Some(value) {
+    guard value is Array([Array(parts), ..]) &&
+      !parts.is_empty() &&
+      parts.length() <= 3 else {
+      warn("date-parts 应含年、可选月和日")
+      return ""
+    }
     let out : Array[String] = []
     for i, part in parts {
-      let s = scalar(part)
-      if i > 2 || s == "" {
-        break
+      if !(part is Number(_, ..) || part is String(_)) || scalar(part) == "" {
+        warn("date-parts 含空值或错误类型")
+        return ""
       }
+      let s = scalar(part)
       out.push(if i > 0 && s.length() == 1 { "0" + s } else { s })
     }
     return out.join("-")
@@ -87,13 +94,13 @@ pub fn parse_csl(text : String) -> Library {
     let fields : Map[String, String] = Map([])
     for k, v in data {
       fields[k.to_lower()] = if k == "issued" || k == "accessed" {
-        csl_date(v)
+        csl_date(v, msg => lib.warn(source, key, "invalid-date", k + " " + msg))
       } else {
         scalar(v)
       }
     }
-    let authors : Array[String] = []
-    for role in ["author", "editor"] {
+    fn contributors(role : String) -> NameList {
+      let authors : Array[String] = []
       if data.get(role) is Some(Array(names)) {
         for a in names {
           let name = csl_author(a)
@@ -106,11 +113,17 @@ pub fn parse_csl(text : String) -> Library {
       } else if data.get(role) is Some(_) {
         lib.warn(source, key, "invalid-name", "字段 \{role} 应为数组")
       }
-      if !authors.is_empty() {
-        break
-      }
+      { people: authors, more: false, }
     }
-    lib.add(prop(obj, "type"), key, source, authors, fields)
+    lib.add(
+      prop(obj, "type"),
+      key,
+      source,
+      contributors("author"),
+      contributors("editor"),
+      contributors("translator"),
+      fields,
+    )
   }
   lib.check()
   lib

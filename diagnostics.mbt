@@ -42,6 +42,9 @@ fn Library::check(lib : Library) -> Unit {
       warn("missing", "缺少 author")
     }
     for name in required {
+      if (name == "place" || name == "publisher") && e.field("url") != "" {
+        continue
+      }
       if e.field(name) == "" {
         warn("missing", "缺少 \{name}")
       }

@@ -219,14 +219,18 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
     fields[field] = v
   }
   r.step()
-  let creator = first(fields, [
-    "author", "editor", "holder", "organization", "institution",
-  ])
-  let authors = if first(fields, ["author", "editor"]) == "" && creator != "" {
-    [untex(creator)]
+  let author = first(fields, ["author"])
+  let org = first(fields, ["holder", "organization", "institution"])
+  let byline : NameList = if author == "" &&
+    org != "" &&
+    ty != "inproceedings" &&
+    ty != "conference" {
+    { people: [untex(org)], more: false, }
   } else {
-    bib_authors(creator)
+    bib_authors(author)
   }
+  let editors = bib_authors(first(fields, ["editor"]))
+  let translators = bib_authors(first(fields, ["translator"]))
   for k, v in fields {
     fields[k] = if k == "url" || k == "doi" {
       compact(v)
@@ -237,7 +241,7 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
       untex(v)
     }
   }
-  r.lib.add(ty, r.key, source, authors, fields)
+  r.lib.add(ty, r.key, source, byline, editors, translators, fields)
 }
 
 ///|

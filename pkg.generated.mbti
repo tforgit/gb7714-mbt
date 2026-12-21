@@ -26,6 +26,9 @@ pub struct Entry {
   kind : Kind
   source : String
   authors : Array[String]
+  more_authors : Bool
+  editors : NameList
+  translators : NameList
   fields : Map[String, String]
 }
 pub fn Entry::field(Self, String) -> String
@@ -55,6 +58,11 @@ pub struct Library {
 }
 pub fn Library::has_errors(Self) -> Bool
 pub fn Library::render(Self, style? : Style, format? : Format) -> String
+
+pub struct NameList {
+  people : Array[String]
+  more : Bool
+}
 
 #derive(Eq)
 pub(all) enum Style {

@@ -40,9 +40,9 @@ test "truncate authors in document language and retain exactly three" {
   assert_eq(
     lib.render(),
     (
-      #|[1] 甲，乙，丙，等. 书[M].
-      #|[2] DOE J, LEE J A, LI S. Book[M].
-      #|[3] DOE J, LEE J A, LI S, et al. More[M].
+      #|[1] 甲，乙，丙，等. 书[M]. [出版地不详]: [出版者不详].
+      #|[2] DOE J, LEE J A, LI S. Book[M]. [S.l.]: [s.n.].
+      #|[3] DOE J, LEE J A, LI S, et al. More[M]. [S.l.]: [s.n.].
     ),
   )
 }
@@ -53,7 +53,7 @@ test "Markdown escapes brackets, code and HTML" {
   assert_eq(
     lib.render(format=Markdown),
     (
-      #|- \[1\] A\_B \<b\> \[x\](y)\[M\].
+      #|- \[1\] A\_B \<b\> \[x\](y)\[M\]. \[S.l.\]: \[s.n.\].
     ),
   )
 }
@@ -76,7 +76,7 @@ test "suffixes past z and no suffix for anonymous work" {
   )
   assert_eq(
     @gb7714.parse_bibtex("@unknown{x,title={Test}}").render(style=AuthorYear),
-    "Test[Z].",
+    "Anon. Test[Z].",
   )
 }
 
@@ -101,9 +101,9 @@ test "alphabetical ordering ignores string length for surnames and titles" {
   assert_eq(
     lib.render(style=AuthorYear),
     (
-      #|ANDERSON T, 2024a. Alpha[M].
-      #|ANDERSON T, 2024b. Z[M].
-      #|YU T, 2024. Z[M].
+      #|ANDERSON T, 2024a. Alpha[M]. [S.l.]: [s.n.].
+      #|ANDERSON T, 2024b. Z[M]. [S.l.]: [s.n.].
+      #|YU T, 2024. Z[M]. [S.l.]: [s.n.].
     ),
   )
 }

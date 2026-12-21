@@ -27,7 +27,7 @@ fn personal(family : String, given : String) -> String {
     return family + given
   }
   let words = [family.to_upper()]
-  for part in given.split(" ") {
+  for part in given.replace_all(old=".", new=" ").split(" ") {
     let initials : Array[String] = []
     for piece in part.split("-") {
       for c in piece {
@@ -58,9 +58,22 @@ fn bib_name(raw : String) -> String {
   if han(s) {
     return s.replace_all(old=" ", new="")
   }
+
+  // A protected multi-word surname remains one unit after the given names.
+  if raw.has_suffix("}") && raw.rev_split_once(" {") is Some((prefix, rest)) {
+    return personal(untex(rest.to_owned()), untex(prefix.to_owned()))
+  }
   let words = s.split(" ").map(x => x.to_owned()).collect()
   let mut i = words.length() - 1
-  while i > 1 && words[i - 1].iter().next().unwrap_or(' ').is_ascii_lowercase() {
+  let particles = [
+    "De", "Da", "Di", "Del", "Van", "Von", "Der", "Den", "Du", "La", "Le",
+  ]
+  while i > 1 {
+    let prev = words[i - 1]
+    if !prev.iter().next().unwrap_or(' ').is_ascii_lowercase() &&
+      !particles.contains(prev) {
+      break
+    }
     i -= 1
   }
   personal(words[i:].to_owned().join(" "), words[:i].to_owned().join(" "))
@@ -68,10 +81,11 @@ fn bib_name(raw : String) -> String {
 
 ///|
 /// The delimiter is a word outside protected groups, e.g. {Research and Design}.
-fn bib_authors(raw : String) -> Array[String] {
+fn bib_authors(raw : String) -> NameList {
   let names : Array[String] = []
   let buf = StringBuilder()
   let mut depth = 0
+  let mut escape = false
   for word in compact(raw).split(" ") {
     if depth == 0 && word.to_lower() == "and" {
       if !buf.is_empty() {
@@ -80,7 +94,11 @@ fn bib_authors(raw : String) -> Array[String] {
       buf.reset()
     } else {
       for c in word {
-        if c == '{' {
+        if escape {
+          escape = false
+        } else if c == '\\' {
+          escape = true
+        } else if c == '{' {
           depth += 1
         } else if c == '}' {
           depth -= 1
@@ -92,8 +110,10 @@ fn bib_authors(raw : String) -> Array[String] {
       buf.write_view(word)
     }
   }
-  if !buf.is_empty() {
-    names.push(bib_name(buf.to_string()))
+  let tail = buf.to_string()
+  let more = !names.is_empty() && tail.to_lower() == "others"
+  if tail != "" && !more {
+    names.push(bib_name(tail))
   }
-  names.filter(s => s != "")
+  { people: names.filter(s => s != ""), more, }
 }
