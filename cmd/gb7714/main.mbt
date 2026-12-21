@@ -12,6 +12,7 @@ fn help() -> String {
     #|  -o, --output PATH           写入文件，默认输出到 stdout
     #|  --report                    在 stderr 输出诊断
     #|  --report-json               在 stderr 输出 JSON 诊断数组
+    #|  --check                     仅严格检查，不生成正文，不可指定 -o
     #|  --strict                    遇到任何诊断均停止输出，返回 3（语法错误返回 1）
     #|  -h, --help                  查看帮助
     #|  --version                   查看版本
@@ -26,6 +27,25 @@ fn usage(message : String) -> Int32 {
 }
 
 ///|
+/// Emit one JSON document even if the final file operation fails.
+fn json_report(
+  diagnostics : Array[@gb.Diagnostic],
+  failure? : (String, String),
+) -> Unit {
+  let messages = diagnostics.map(d => Json(d))
+  if failure is Some((path, reason)) {
+    let error : Json = {
+      "source": path,
+      "key": "",
+      "code": "io",
+      "message": reason,
+    }
+    messages.push(error)
+  }
+  stderr(Json(messages).stringify())
+}
+
+///|
 fn run(args : Array[String]) -> Int32 {
   let mut input = ""
   let mut output = "-"
@@ -35,6 +55,8 @@ fn run(args : Array[String]) -> Int32 {
   let mut report = false
   let mut json = false
   let mut strict = false
+  let mut check_only = false
+  let mut output_set = false
   let mut i = 2
   while i < args.length() {
     let arg = args[i]
@@ -51,6 +73,10 @@ fn run(args : Array[String]) -> Int32 {
       "--report" => report = true
       "--report-json" => json = true
       "--strict" => strict = true
+      "--check" => {
+        check_only = true
+        strict = true
+      }
       "--style" | "--format" | "--input" | "--output" | "-o" => {
         if i >= args.length() ||
           args[i] == "" ||
@@ -65,7 +91,13 @@ fn run(args : Array[String]) -> Int32 {
           ("--format", "text") => format = Text
           ("--format", "markdown") => format = Markdown
           ("--input", "bibtex" | "csl") => mode = value
-          ("-o" | "--output", _) => output = value
+          ("-o" | "--output", _) => {
+            if output_set {
+              return usage("只能指定一个输出文件")
+            }
+            output_set = true
+            output = value
+          }
           _ => return usage("不支持的参数 " + arg + " " + value)
         }
       }
@@ -83,6 +115,9 @@ fn run(args : Array[String]) -> Int32 {
   if input == "" {
     return usage("请指定输入文件")
   }
+  if check_only && output_set {
+    return usage("--check 不可指定输出文件")
+  }
   if report && json {
     return usage("两种诊断格式只能选择一种")
   }
@@ -98,7 +133,11 @@ fn run(args : Array[String]) -> Int32 {
   }
   let result = read_file(input)
   if result[1] != "" {
-    stderr("读取失败 \{input}: " + result[1])
+    if json {
+      json_report([], failure=(input, result[1]))
+    } else {
+      stderr("读取失败 \{input}: " + result[1])
+    }
     return 1
   }
   let lib = if mode == "bibtex" {
@@ -107,18 +146,17 @@ fn run(args : Array[String]) -> Int32 {
     @gb.parse_csl(result[0])
   }
   let errors = lib.has_errors()
-  if json {
-    stderr(Json(lib.diagnostics).stringify())
-  } else if report || errors || strict {
+  if !json && (report || errors || strict) {
     for d in lib.diagnostics {
       stderr("\{input}:\{d.source} [\{d.code}] \{d.key} \{d.message}")
     }
   }
-  if errors {
-    return 1
-  }
-  if strict && !lib.diagnostics.is_empty() {
-    return 3
+  let refused = strict && !lib.diagnostics.is_empty()
+  if errors || refused || check_only {
+    if json {
+      json_report(lib.diagnostics)
+    }
+    return if errors { 1 } else if refused { 3 } else { 0 }
   }
   let rendered = lib.render(style~, format~)
   if output == "-" {
@@ -126,9 +164,16 @@ fn run(args : Array[String]) -> Int32 {
   } else {
     let err = write_file(input, output, rendered + "\n")
     if err != "" {
-      stderr("写入失败 \{output}: " + err)
+      if json {
+        json_report(lib.diagnostics, failure=(output, err))
+      } else {
+        stderr("写入失败 \{output}: " + err)
+      }
       return 1
     }
+  }
+  if json {
+    json_report(lib.diagnostics)
   }
   0
 }

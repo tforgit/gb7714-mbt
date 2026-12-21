@@ -28,6 +28,11 @@ try {
   const dest = join(tmp,'文献 output.md')
   for (const style of ['numeric','author-year']) {
     const expected = read('examples/'+style+'.txt')
+    for (const ext of ['bib','json']) {
+      const result = run(['examples/verified.'+ext,'--strict','--style',style])
+      assert.equal(result.stderr,'')
+      assert.equal(result.stdout,read('examples/verified-'+style+'.txt'))
+    }
     assert.equal(expected.trimEnd().split('\n').length,16)
     for (const file of [bib,csl]) {
       const result = run([file,'--style',style,'--strict'])
@@ -54,6 +59,21 @@ try {
   for (const code of ['missing','duplicate-title-year','duplicate-key','duplicate-doi','unknown-type']) {
     assert.ok(warnings.some(w=>w.code===code))
   }
+  const checked = run([bib,'--check','--report-json'])
+  assert.equal(checked.stdout,'')
+  assert.deepEqual(JSON.parse(checked.stderr),[])
+  assert.deepEqual(JSON.parse(run([issues,'--check','--report-json'],3).stderr),warnings)
+  run([bib,'--check','-o',dest],2)
+  run([bib,'--output',dest,'-o','-'],2)
+  const missing = join(tmp,'missing.json')
+  const ioRead = JSON.parse(run([missing,'--report-json'],1).stderr)
+  assert.equal(ioRead[0].code,'io')
+  assert.equal(ioRead[0].source,missing)
+  const ioWrite = JSON.parse(run([issues,'-o',tmp,'--report-json'],1).stderr)
+  assert.deepEqual(ioWrite.slice(0,-1),warnings)
+  assert.equal(ioWrite.at(-1).code,'io')
+  const badJson = JSON.parse(run(['-','--input','csl','--report-json'],1,'[{').stderr)
+  assert.equal(badJson[0].code,'syntax')
   writeFileSync(dest,'keep')
   run([issues,'--strict','-o',dest],3)
   assert.equal(read(dest),'keep')
@@ -72,7 +92,7 @@ try {
   symlinkSync(source,soft)
   for (const target of [source,hard,soft]) run([source,'-o',target],1)
   assert.equal(read(source),read(bib))
-  console.log('CLI OK · '+checks+' runs · 16 references × 2 formats of input × 2 styles')
+  console.log('CLI OK · '+checks+' runs · 18 references × 2 formats of input × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})
 }

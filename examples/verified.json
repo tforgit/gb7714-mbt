@@ -1,0 +1,28 @@
+[
+  {
+    "id": "turing1950",
+    "type": "article-journal",
+    "title": "Computing machinery and intelligence",
+    "author": [{"family": "Turing", "given": "A. M."}],
+    "container-title": "Mind",
+    "issued": {"date-parts": [[1950, 10]]},
+    "volume": "59", "issue": "236", "page": "433–460",
+    "DOI": "10.1093/mind/LIX.236.433"
+  },
+  {
+    "id": "zhong2014",
+    "type": "article-journal",
+    "title": "从《地理学报》看中国地理学研究的特点与趋势——基于文献计量方法",
+    "author": [
+      {"family": "钟", "given": "赛香"},
+      {"family": "曲", "given": "波"},
+      {"family": "苏", "given": "香燕"},
+      {"family": "毛", "given": "鹏"},
+      {"family": "游", "given": "细斌"}
+    ],
+    "container-title": "地理学报",
+    "issued": {"date-parts": [[2014]]},
+    "volume": 69, "issue": 8, "page": "1077-1092",
+    "DOI": "10.11821/dlxb201408005"
+  }
+]
