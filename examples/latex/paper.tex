@@ -1,0 +1,12 @@
+\documentclass{article}
+\title{Checking a bibliography across two chapters}
+\author{gb7714-mbt reproducible example}
+\date{}
+\begin{document}
+\maketitle
+The opening citation refers to Turing's original paper~\cite{turing1950}.
+The remaining records are synthetic fixtures for testing.
+\include{methods}
+\include{results}
+\IfFileExists{refs.bbl}{\input{refs.bbl}}{}
+\end{document}

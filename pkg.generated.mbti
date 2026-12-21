@@ -106,6 +106,7 @@ pub struct Library {
 }
 pub fn Library::has_errors(Self) -> Bool
 pub fn Library::render(Self, style? : Style, format? : Format) -> String
+pub fn Library::render_bbl(Self) -> Result[String, Diagnostic]
 
 pub struct NameList {
   people : Array[String]

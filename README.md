@@ -2,7 +2,7 @@
 
 用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本或 Markdown。文献留在本地，运行时不联网。
 
-**0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。论文分章时，用 `--aux` 读取传统 BibTeX 辅助文件，跨文献库按首次引用编号。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
+**0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。论文分章时，用 `--aux` 从传统 BibTeX 辅助文件获得引用顺序，再用 `--format bbl` 生成可读回 LaTeX 的书目。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
 
 | 同一输入 | 默认 2015 | 选择 2025 |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ sh scripts/check.sh
 | `--compare` | 两版迁移对照。可用 text、markdown 或仅对照模式支持的 json |
 | `--standard 2015\|2025` | 默认保持 2015 版。显式选 2025 会同时切换姓名、字段检查和著录模板 |
 | `--style numeric\|author-year` | 默认顺序编码，可切换著者-出版年 |
-| `--format text\|markdown` | 默认纯文本。Markdown 使用无序列表并转义标记 |
+| `--format text\|markdown\|bbl` | 纯文本（默认）、转义后的 Markdown 或 LaTeX 顺序编码书目 |
 | `-o PATH` / `--output PATH` | 默认 stdout。写文件时成功后替换目标普通文件，拒绝输入本身、硬链接别名和符号链接 |
 | `--report` / `--report-json` | 二选一，在 stderr 输出可读诊断或 JSON 数组 |
 | `--check` | 只检查，不输出正文，自动严格检查，不能与 `-o` 并用 |
@@ -137,6 +137,19 @@ moon run cmd/gb7714 -- examples/conference.bib examples/chapters.json --aux exam
 - 按 `\citation{key1,key2}` 出现顺序选取，重复键只列一次。`\citation{*}` 在当前位置按来源顺序插入尚未选取的全部记录。键区分大小写。
 - `\@input{chapter.aux}` 按主文件所在目录匹配显式提供的路径。主文件放在第一个 `--aux`，其他文件顺序不限。不自动访问任何文件，也不执行 TeX。缺少子文件、循环、未用子文件、重复通配符或引用行损坏时返回 1，拒绝部分输出。
 - 与 `--order` 二选一，可搭配 `--compare`。支持传统单行指令和行尾注释，不展开宏或多行指令，不支持 biblatex、Biber 或直接解析 .tex。库调用传 `aux=[{name: "main.aux", text: aux_text}]`。
+
+### 把书目编译回论文
+
+在作品包根目录执行以下任一命令。需要本地已有相应的 TeX 引擎。源码用户先运行 `moon build --release`，再省略末尾的 CLI 路径。
+
+```sh
+node scripts/latex.mjs pdflatex bin/gb7714.cjs
+node scripts/latex.mjs tectonic bin/gb7714.cjs
+```
+
+脚本将[主文件和两章正文](examples/latex/)复制到临时目录，分别编译两版。用真实的辅助文件生成书目，逐字比对预期，再编译两次并核验五个文献编号。Tectonic 初次使用可能下载基础资源。已缓存时可设置环境变量 `GB7714_TEX_OFFLINE=1`。常规格式化和 `sh scripts/demo.sh` 无需安装 TeX。详见[工程复现与接入说明](docs/latex.md)。
+
+`--format bbl` 使用顺序编码。键须唯一且只含 ASCII 字母、数字或 `.:_-/+`。正文按普通文本转义，避免将文献字段当作 LaTeX 宏执行。非法键、重复键、空书目或结构错误返回 1。可与 `--strict`、`--check` 和 `--report-json` 配合。著者年制和版本对照请另用文本或 Markdown。库接口为 `lib.render_bbl()`，返回 `Result[String, Diagnostic]`，不会修改输入。见[导出测试](bbl_test.mbt)。
 
 ## 作为库使用
 

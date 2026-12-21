@@ -56,6 +56,11 @@ extern "js" fn aux_name(root : String, file : String) -> String =
   #| function(root, file) {
   #|   if (file === '-') return file;
   #|   const path = process.getBuiltinModule('path');
-  #|   const id = path.isAbsolute(root) ? path.resolve(file) : path.relative(process.cwd(), file);
+  #|   // On macOS tmpdir() may return /var/... while cwd() uses /private/var/...
+  #|   // Resolve the parent of the supplied file only. Preserve its include name.
+  #|   let dir = path.dirname(file);
+  #|   try { dir = process.getBuiltinModule('fs').realpathSync.native(dir); } catch {}
+  #|   const absolute = path.resolve(dir, path.basename(file));
+  #|   const id = path.isAbsolute(root) ? absolute : path.relative(process.cwd(), absolute);
   #|   return id.split(path.sep).join('/');
   #| }

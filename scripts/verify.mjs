@@ -307,6 +307,28 @@ try {
       assert.equal(r.stdout,read('examples/research-'+style+'.txt'))
     }
   }
+  const project = ['examples/verified.bib','examples/chapters.json','examples/conference.bib','examples/latex/symbols.json']
+  for (const standard of ['2015','2025']) {
+    const opts = [...project,'--order','examples/latex/keys.txt','--format','bbl','--standard',standard]
+    const bbl = run([...opts,'--strict'])
+    assert.equal(bbl.stderr,'')
+    assert.equal(bbl.stdout,read('examples/latex/expected-'+standard+'.bbl'))
+    assert.deepEqual(JSON.parse(run([...opts,'--check','--report-json']).stderr),[])
+    run([...opts,'--strict','-o',dest])
+    assert.equal(read(dest),bbl.stdout)
+  }
+  const saved = read(dest)
+  const opts = ['--format','bbl']
+  run([...opts,bib,'--style','author-year'],2)
+  run([...opts,bib,'--compare'],2)
+  const malformed = JSON.stringify({type:'book',id:'bad%key',title:'unsafe'})
+  for (const extra of [['-o',dest],['--check']]) {
+    const r = run([...opts,'-','--input','csl','--report-json',...extra],1,malformed)
+    assert.equal(JSON.parse(r.stderr).at(-1).code,'bbl-key')
+  }
+  const duplicateBbl = run([...opts,bib,bib,'--report-json','-o',dest],1)
+  assert.equal(JSON.parse(duplicateBbl.stderr).at(-1).code,'bbl-duplicate')
+  assert.equal(read(dest),saved)
   console.log('CLI OK · '+checks+' runs · 20 legacy + 14 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})

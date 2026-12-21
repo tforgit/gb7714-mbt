@@ -1,0 +1,7 @@
+\begin{thebibliography}{9}
+\bibitem{turing1950} Turing A M. Computing machinery and intelligence[J]. Mind, 1950, 59(236): 433-460. DOI:10.1093/mind/LIX.236.433.
+\bibitem{river} Ray J. River records[M/OL]//Fox C. Field studies. 3rd ed. York: Lab Press, 2021: 70-85. https://example.org/river. DOI:10.5555/demo.river.
+\bibitem{paper-b} Fox A. Local overrides[C]//Lee S. Data Forum. Leeds: Lab Press, 2023: 19-26.
+\bibitem{paper-a} Lee K. Linked records[C]//Lee S. Data Forum. York: Lab Press, 2023: 11-18.
+\bibitem{audit_5} Doe J. Quality \& cost: 50\% of A\_B, \#2[M]. York: Lab Press, 2025.
+\end{thebibliography}

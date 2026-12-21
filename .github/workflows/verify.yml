@@ -26,7 +26,7 @@ jobs:
             node: 22
           - os: windows-latest
             node: 24
-          - os: macos-latest
+          - os: macos-15
             node: 26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -61,3 +61,11 @@ jobs:
           moon version --all
           sh scripts/check.sh
           sh scripts/demo.sh
+
+      - name: Compile both editions in a real LaTeX project
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends texlive-latex-base
+          node scripts/latex.mjs pdflatex

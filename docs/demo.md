@@ -60,7 +60,15 @@ node bin/gb7714.cjs examples/research.json --standard 2025 --style author-year -
 
 第一条与第 4 步的三条结果相同。第二条显示 16 条记录中 10 条文字有变化，位置变化为 0。两份报告 demo15、demo16 在新版需复核日期。第三条可对照[元数据来源](sources.md)，核验 Iris 的年份、预印本的 v1 和完整日期。用 `--compare --format json` 可以把两版差异交给下游工具。
 
-## 7. 重跑验证
+## 7. 检查正文编号与文末书目
+
+已有 TeX 环境时运行 `node scripts/latex.mjs pdflatex bin/gb7714.cjs` 或 `node scripts/latex.mjs tectonic bin/gb7714.cjs`，核对两版各 5 个编号。无 TeX 环境时可执行下列命令，查看与实际工程相同的书目输出。该命令只核对导出，不执行编译。详见[工程说明](latex.md)。
+
+```sh
+node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/conference.bib examples/latex/symbols.json --order examples/latex/keys.txt --format bbl --standard 2025 --strict
+```
+
+## 8. 重跑验证
 
 ```sh
 node scripts/verify.mjs bin/gb7714.cjs

@@ -12,7 +12,7 @@ fn help() -> String {
     #|  --aux PATH                  按 LaTeX 辅助文件选取文献，先主文件，再显式提供各子文件
     #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
-    #|  --format text|markdown      纯文本（默认）或 Markdown 列表
+    #|  --format text|markdown|bbl  纯文本（默认）、Markdown 或 LaTeX 顺序编码书目
     #|  -o, --output PATH           写入文件，默认输出到 stdout
     #|  --report                    在 stderr 输出诊断
     #|  --report-json               在 stderr 输出 JSON 诊断数组
@@ -62,6 +62,7 @@ fn run(args : Array[String]) -> Int32 {
   let mut format : @gb.Format = Text
   let mut compare = false
   let mut compare_json = false
+  let mut bbl = false
   let mut report = false
   let mut json = false
   let mut strict = false
@@ -113,7 +114,8 @@ fn run(args : Array[String]) -> Int32 {
           }
           ("--style", "numeric") => style = Numeric
           ("--style", "author-year") => style = AuthorYear
-          ("--format", "text" | "markdown" | "json") => {
+          ("--format", "text" | "markdown" | "json" | "bbl") => {
+            bbl = value == "bbl"
             compare_json = value == "json"
             format = if value == "markdown" { Markdown } else { Text }
           }
@@ -157,6 +159,11 @@ fn run(args : Array[String]) -> Int32 {
   if compare && (standard_set || report || json || strict) {
     return usage(
       "--compare 已包含两版诊断，不可与 --standard、--check、--strict 或报告选项并用",
+    )
+  }
+  if bbl && (compare || style != Numeric) {
+    return usage(
+      "--format bbl 仅支持顺序编码，不可与 --compare 并用",
     )
   }
   if compare_json && !compare {
@@ -272,6 +279,19 @@ fn run(args : Array[String]) -> Int32 {
     aux~,
     order_name=order_file,
   )
+  // Check BBL-specific invariants before opening any destination, including
+  // for --check. Parsing diagnostics are already present in the library.
+  let bbl_output = if bbl && !lib.has_errors() {
+    match lib.render_bbl() {
+      Ok(text) => text
+      Err(d) => {
+        lib.diagnostics.push(d)
+        ""
+      }
+    }
+  } else {
+    ""
+  }
   let errors = lib.has_errors()
   if !json && (report || errors || strict) {
     for d in lib.diagnostics {
@@ -289,7 +309,11 @@ fn run(args : Array[String]) -> Int32 {
   deliver(
     inputs,
     output,
-    lib.render(style~, format~),
+    if bbl {
+      bbl_output
+    } else {
+      lib.render(style~, format~)
+    },
     lib.diagnostics,
     json,
     json,

@@ -1,0 +1,9 @@
+[
+  {
+    "id": "audit_5", "type": "book",
+    "author": [{"family":"Doe","given":"Jane"}],
+    "title": "Quality & cost: 50% of A_B, #2",
+    "issued": {"date-parts":[[2025]]},
+    "publisher-place": "York", "publisher": "Lab Press"
+  }
+]
