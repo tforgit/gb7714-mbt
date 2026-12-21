@@ -1,0 +1,271 @@
+///|
+priv struct Reader {
+  chars : Array[Char]
+  mut pos : Int32
+  mut line : Int32
+  mut key : String
+  macros : Map[String, String]
+  lib : Library
+}
+
+///|
+priv suberror Malformed {
+  Malformed(String)
+}
+
+///|
+fn Reader::peek(r : Reader) -> Char {
+  if r.pos < r.chars.length() {
+    r.chars[r.pos]
+  } else {
+    '\u0000'
+  }
+}
+
+///|
+fn Reader::step(r : Reader) -> Unit {
+  if r.peek() == '\n' {
+    r.line += 1
+  }
+  r.pos += 1
+}
+
+///|
+fn Reader::space(r : Reader) -> Unit {
+  while r.pos < r.chars.length() {
+    if r.peek().is_whitespace() {
+      r.step()
+    } else if r.peek() == '%' {
+      while r.pos < r.chars.length() && r.peek() != '\n' {
+        r.step()
+      }
+    } else {
+      break
+    }
+  }
+}
+
+///|
+fn Reader::token(r : Reader) -> String {
+  r.space()
+  let start = r.pos
+  while r.pos < r.chars.length() &&
+        !r.peek().is_whitespace() &&
+        !"@%{}()=,#\"".contains_char(r.peek()) {
+    r.step()
+  }
+  String::from_array(r.chars[start:r.pos])
+}
+
+///|
+fn Reader::expect(r : Reader, c : Char) -> Unit raise Malformed {
+  r.space()
+  if r.peek() != c {
+    raise Malformed("需要 '\{c}'")
+  }
+  r.step()
+}
+
+///|
+/// Scan iteratively. Quotes close only at brace depth zero. Preserve escaped delimiters.
+fn Reader::group(r : Reader, close : Char) -> String raise Malformed {
+  let start_line = r.line
+  r.step()
+  let start = r.pos
+  let mut depth = 0
+  while r.pos < r.chars.length() {
+    let c = r.peek()
+    if depth == 0 && c == close {
+      let s = String::from_array(r.chars[start:r.pos])
+      r.step()
+      return s
+    }
+    if c == '\\' {
+      r.step()
+      if r.pos == r.chars.length() {
+        break
+      }
+    } else if c == '{' || (close == ')' && c == '(') {
+      depth += 1
+    } else if c == '}' || (close == ')' && c == ')') {
+      if depth == 0 {
+        raise Malformed("多余的结束括号")
+      }
+      depth -= 1
+    } else if c == '@' && r.pos > 0 && r.chars[r.pos - 1] == '\n' {
+      // Resynchronize on a new column-one entry after an unterminated value.
+      let mut i = r.pos + 1
+      while i < r.chars.length() && r.chars[i].is_ascii_alphabetic() {
+        i += 1
+      }
+      if i > r.pos + 1 &&
+        i < r.chars.length() &&
+        (r.chars[i] == '{' || r.chars[i] == '(') &&
+        close != ')' {
+        break
+      }
+    }
+    r.step()
+  }
+  raise Malformed(
+    "第 \{start_line} 行开始的值未闭合，缺少 '\{close}'",
+  )
+}
+
+///|
+fn Reader::value(r : Reader) -> String raise Malformed {
+  let out = StringBuilder()
+  while true {
+    r.space()
+    match r.peek() {
+      '{' => out.write_string(r.group('}'))
+      '"' => out.write_string(r.group('"'))
+      _ => {
+        let token = r.token()
+        if token == "" {
+          raise Malformed("缺少字段值")
+        }
+        if r.macros.get(token.to_lower()) is Some(v) {
+          out.write_string(v)
+        } else {
+          if !token.iter().all(c => c.is_ascii_digit()) {
+            r.lib.warn(
+              "line \{r.line}",
+              r.key,
+              "undefined-macro",
+              "未定义宏 \{token}，保留原文",
+            )
+          }
+          out.write_string(token)
+        }
+      }
+    }
+    r.space()
+    if r.peek() != '#' {
+      break
+    }
+    r.step()
+  }
+  out.to_string()
+}
+
+///|
+fn Reader::record(r : Reader) -> Unit raise Malformed {
+  let source = "line \{r.line}"
+  r.key = ""
+  r.step()
+  let ty = r.token().to_lower()
+  if ty == "" {
+    raise Malformed("缺少条目类型")
+  }
+  r.space()
+  let close = match r.peek() {
+    '{' => '}'
+    '(' => ')'
+    _ => raise Malformed("缺少条目起始括号")
+  }
+  if ty == "comment" || ty == "preamble" {
+    ignore(r.group(close))
+    return
+  }
+  r.step()
+  if ty == "string" {
+    let name = r.token().to_lower()
+    if name == "" {
+      raise Malformed("缺少宏名")
+    }
+    r.expect('=')
+    let v = r.value()
+    if r.peek() == ',' {
+      r.step()
+    }
+    r.expect(close)
+    r.macros[name] = v
+    return
+  }
+  r.key = r.token()
+  r.space()
+  let fields : Map[String, String] = Map([])
+  while r.peek() != close {
+    r.expect(',')
+    r.space()
+    if r.peek() == close {
+      break
+    }
+    let field = r.token().to_lower()
+    if field == "" {
+      raise Malformed("缺少字段名")
+    }
+    r.expect('=')
+    let v = r.value()
+    if fields.contains(field) {
+      r.lib.warn(
+        "line \{r.line}",
+        r.key,
+        "duplicate-field",
+        "重复字段 \{field}，采用最后一个值",
+      )
+    }
+    fields[field] = v
+  }
+  r.step()
+  let creator = first(fields, [
+    "author", "editor", "holder", "organization", "institution",
+  ])
+  let authors = if first(fields, ["author", "editor"]) == "" && creator != "" {
+    [untex(creator)]
+  } else {
+    bib_authors(creator)
+  }
+  for k, v in fields {
+    fields[k] = if k == "url" || k == "doi" {
+      compact(v)
+      .replace_all(old="\\_", new="_")
+      .replace_all(old="\\&", new="&")
+      .replace_all(old="\\%", new="%")
+    } else {
+      untex(v)
+    }
+  }
+  r.lib.add(ty, r.key, source, authors, fields)
+}
+
+///|
+/// Parse complete records, retaining diagnostics for rejected ones.
+pub fn parse_bibtex(text : String) -> Library {
+  let lib : Library = { entries: [], diagnostics: [], }
+  let r : Reader = {
+    chars: text
+    .replace_all(old="\r\n", new="\n")
+    .replace_all(old="\r", new="\n")
+    .to_array(),
+    pos: 0,
+    line: 1,
+    key: "",
+    macros: {},
+    lib,
+  }
+  for
+    i, month in [
+      "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov",
+      "dec",
+    ] {
+    r.macros[month] = (i + 1).to_string()
+  }
+  while r.pos < r.chars.length() {
+    r.space()
+    if r.peek() == '@' {
+      r.record() catch {
+        Malformed(message) =>
+          lib.warn("line \{r.line}", r.key, "syntax", message)
+      }
+    } else {
+      r.step()
+    }
+  }
+  if lib.entries.is_empty() && !lib.has_errors() {
+    lib.warn("line 1", "", "syntax", "未找到 BibTeX 条目")
+  }
+  lib.check()
+  lib
+}

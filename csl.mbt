@@ -1,0 +1,117 @@
+///|
+fn scalar(value : Json) -> String {
+  match value {
+    String(s) => compact(s)
+    Number(_, ..) => value.stringify()
+    Array([String(s), ..]) => compact(s)
+    _ => ""
+  }
+}
+
+///|
+fn prop(obj : Json, key : String) -> String {
+  if obj is Object(o) && o.get(key) is Some(v) {
+    scalar(v)
+  } else {
+    ""
+  }
+}
+
+///|
+fn csl_date(obj : Json) -> String {
+  if obj is Object(o) && o.get("date-parts") is Some(Array([Array(parts), ..])) {
+    let out : Array[String] = []
+    for i, part in parts {
+      let s = scalar(part)
+      if i > 2 || s == "" {
+        break
+      }
+      out.push(if i > 0 && s.length() == 1 { "0" + s } else { s })
+    }
+    return out.join("-")
+  }
+  for key in ["raw", "literal"] {
+    let s = prop(obj, key)
+    if s != "" {
+      return s
+    }
+  }
+  scalar(obj)
+}
+
+///|
+fn csl_author(a : Json) -> String {
+  let literal = prop(a, "literal")
+  if literal != "" {
+    return literal
+  }
+  if a is String(s) {
+    return compact(s)
+  }
+  let family = compact(
+    prop(a, "non-dropping-particle") + " " + prop(a, "family"),
+  )
+  compact(personal(family, prop(a, "given")) + " " + prop(a, "suffix"))
+}
+
+///|
+pub fn parse_csl(text : String) -> Library {
+  let lib : Library = { entries: [], diagnostics: [], }
+  let root = @json.parse(
+    text.trim_start(chars="\uFEFF"),
+    reject_duplicate_keys=true,
+    preserve_number_repr=true,
+  ) catch {
+    e => {
+      lib.warn("JSON", "", "syntax", e.to_string())
+      return lib
+    }
+  }
+  let items = match root {
+    Array(a) => a
+    Object(_) => [root]
+    _ => []
+  }
+  if items.is_empty() {
+    lib.warn(
+      "JSON", "", "invalid-record", "需要非空 CSL 数组或单条对象",
+    )
+  }
+  for i, obj in items {
+    let source = "item \{i+1}"
+    guard obj is Object(data) else {
+      lib.warn(source, "", "invalid-record", "条目必须是对象")
+      continue
+    }
+    let key = prop(obj, "id")
+    let fields : Map[String, String] = Map([])
+    for k, v in data {
+      fields[k.to_lower()] = if k == "issued" || k == "accessed" {
+        csl_date(v)
+      } else {
+        scalar(v)
+      }
+    }
+    let authors : Array[String] = []
+    for role in ["author", "editor"] {
+      if data.get(role) is Some(Array(names)) {
+        for a in names {
+          let name = csl_author(a)
+          if name != "" {
+            authors.push(name)
+          } else {
+            lib.warn(source, key, "invalid-name", "姓名为空")
+          }
+        }
+      } else if data.get(role) is Some(_) {
+        lib.warn(source, key, "invalid-name", "字段 \{role} 应为数组")
+      }
+      if !authors.is_empty() {
+        break
+      }
+    }
+    lib.add(prop(obj, "type"), key, source, authors, fields)
+  }
+  lib.check()
+  lib
+}

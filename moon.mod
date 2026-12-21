@@ -6,7 +6,7 @@ readme = "README.md"
 
 license = "MIT"
 
-keywords = ["bibliography", "bibtex", "csl", "gb7714"]
+keywords = [ "bibliography", "bibtex", "csl", "gb7714" ]
 
 preferred_target = "js"
 
