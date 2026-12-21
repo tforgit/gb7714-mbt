@@ -1,0 +1,21 @@
+[
+  {
+    "id": "vaswani2017v1", "type": "article", "genre": "preprint",
+    "title": "Attention Is All You Need",
+    "author": [
+      {"given":"Ashish","family":"Vaswani"}, {"given":"Noam","family":"Shazeer"},
+      {"given":"Niki","family":"Parmar"}, {"given":"Jakob","family":"Uszkoreit"},
+      {"given":"Llion","family":"Jones"}, {"given":"Aidan N.","family":"Gomez"},
+      {"given":"Lukasz","family":"Kaiser"}, {"given":"Illia","family":"Polosukhin"}
+    ],
+    "publisher":"arXiv", "version":"v1", "issued":{"date-parts":[[2017,6,12]]},
+    "accessed":{"date-parts":[[2026,12,22]]},
+    "URL":"https://arxiv.org/abs/1706.03762v1", "DOI":"10.48550/arXiv.1706.03762"
+  },
+  {
+    "id":"fisher1936", "type":"dataset", "author":[{"family":"Fisher","given":"R. A."}],
+    "title":"Iris", "issued":{"date-parts":[[1936]]}, "publisher":"UCI Machine Learning Repository",
+    "accessed":{"date-parts":[[2026,12,22]]},
+    "URL":"https://archive.ics.uci.edu/dataset/53/iris", "DOI":"10.24432/C56C76"
+  }
+]

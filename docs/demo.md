@@ -50,7 +50,17 @@ node bin/gb7714.cjs examples/gb2025.json --standard 2025 --style author-year --s
 
 先比较两行 Turing 姓氏，再找新样例中的标准编号、数据集平台与 CSTR、预印本版本和 DOI 链接。两篇 Doe 的作品按题名分配 2024a 和 2024b。试着在临时副本中删掉预印本的 accessed，再运行 `--standard 2025 --check --report-json`，应指向第 3 条并返回 3。规则依据见[两版差异](standards.md)。
 
-## 6. 重跑验证
+## 6. 复核分章引用、迁移影响与真实资源
+
+```sh
+node bin/gb7714.cjs examples/conference.bib examples/chapters.json --aux examples/thesis.aux --aux examples/chapter.aux --strict
+node bin/gb7714.cjs examples/mixed.bib --compare
+node bin/gb7714.cjs examples/research.json --standard 2025 --style author-year --strict
+```
+
+第一条与第 4 步的三条结果相同。第二条显示 16 条记录中 10 条文字有变化，位置变化为 0。两份报告 demo15、demo16 在新版需复核日期。第三条可对照[元数据来源](sources.md)，核验 Iris 的年份、预印本的 v1 和完整日期。用 `--compare --format json` 可以把两版差异交给下游工具。
+
+## 7. 重跑验证
 
 ```sh
 node scripts/verify.mjs bin/gb7714.cjs

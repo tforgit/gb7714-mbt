@@ -28,14 +28,14 @@
 | 网站、网页 EB | website、webpage、online 等。可无创建日，必须有 URL 和 accessed 或 urldate |
 | 数据集 DS、预印本 PP | dataset、preprint。也识别带 genre=preprint 的 CSL article 和无刊名且同时提供 archiveprefix=arXiv、eprint 的常见导出。建议显式给出类型、version、platform 或 publisher、URL 和引用日期。平台也可取 repository、archive、archiveprefix 等 |
 | 图 CM、档案 A | map 使用 scale、dimensions。无 URL 和载体时按纸质单幅地图检查尺寸。archive 使用 archive_location 或 number、archive-place 或 address、archive 或 institution，以及形成日期 |
-| 报纸 N、整刊 J | newspaper 或 article-newspaper 使用 section、edition、number 等作为版次。periodical 支持 year、volume、issue 及 endyear、endvolume、endissue，未填终止年表示仍在出版 |
+| 报纸 N、整刊 J | newspaper 或 article-newspaper 使用 section、edition、number 等作为版次。periodical 支持 year、volume、issue 及 endyear、endvolume、endissue，也可由 CSL issued 的两组 date-parts 给出起止年，未填终止年表示仍在出版 |
 | 期刊文献 J | 没有卷、期及页码且有 URL 时按在线优先发表处理。使用 page、pages、article-number 或 eid 作为页码或文章编号 |
 | 会议录 C | eventtitle 或 event-title 指会议名，eventdate 或 event-date 指会议日期。若有会议录书名或父项，优先按出版资料处理 |
 | 技术报告 R、标准 S、专利 P | number 保存编号。专利另支持 holder、assignee 及 application-number。报告采用独立报告模板。标准两种体制均保留编号在前，排序可指定 sortkey |
 | 通用扩展 | subtitle 补充副题名。carrier 可选 OL、MT、DK、CD、MM。cstr、urn 可带相应标签，另支持 https://cstr.cn/ 形式的 cstr 输入。重复提示按标识符类型独立计算，仅供人工核对 |
 
 - **姓名**　BibTeX 拼音建议用 `author={Wang, Shanshan}` 并标注 `nameformat={pinyin}`，CSL 可用 family、given 和 nameformat。也支持文章级 language=zh-Latn。标记对整条记录的所有人名生效，未标注的拉丁字母姓名按西文处理。混排姓名可用机构保护括号或 CSL literal 保留原文。工具不自动音译，也不恢复已缩写的全名。
-- **日期**　网页、预印本、数据集先取 modified 或 updated，再取 date、issued、created、year。引用日期要求合法的年月日。按 7.5.4、7.6，报告、专利、档案、报纸、在线优先期刊等若只给出不完整的日期，会提示复核。对数据集兼容附录 B.13 的仅年份样例。没有日时不补造 01。著者年体制保留含月日的完整日期，只有年份时避免重复。
+- **日期**　网页、预印本、数据集先取 modified 或 updated，再取 date、issued、created、year。引用日期要求合法的年月日。按 7.5.4、7.6，报告、专利、档案、报纸、在线优先期刊等若只给出不完整的日期，会提示复核。对数据集兼容附录 B.13 的仅年份样例。没有日时不补造 01。除整刊出版区间外，CSL 日期范围使用首组日期并提示人工复核。著者年体制保留含月日的完整日期，只有年份时避免重复。
 - **校验与选择**　`--check` 可在迁移前检查。新旧两版的告警数可能不同。表 1–15 中条件必备字段无法仅凭导出数据推断原件是否载明。除文献类型自身的字段要求外，程序还检查引用键、重复项、无效日期及不支持的类型。缺项诊断不代表原始出版物违规。
 - **库升级**　普通的旧解析调用无须增加参数。对新版本显式传入 `standard=Gb2025`，并按需重用同一个 Library 生成两种体制。Kind 新增六个分支，对该枚举做穷举匹配的调用方需要补充分支或使用兜底。将解析器直接当作固定签名回调传递时，可套一层仅接收文本的函数。
 - **边界**　支持常见中英文书目，未实现全部条款、全语种排序、每种载体转换、多卷嵌套和正文引文提取。可选标点采用统一的半角句点和空格。工具不访问链接，不判断 URL 真实性，也不自动生成缺失的标识符。未单独实现的类型会标为 [Z] 并产生诊断。
@@ -45,6 +45,7 @@
 在解压后的作品包根目录运行以下命令。源码版运行方法见 [README](../README.md)。
 
 ```sh
+node bin/gb7714.cjs examples/mixed.bib --compare
 node bin/gb7714.cjs examples/gb2025.bib --standard 2025 --check --report-json
 node bin/gb7714.cjs examples/gb2025.json --standard 2025 --strict
 node bin/gb7714.cjs examples/gb2025.bib --standard 2025 --style author-year --strict

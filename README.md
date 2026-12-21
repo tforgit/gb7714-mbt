@@ -2,7 +2,7 @@
 
 用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本或 Markdown。文献留在本地，运行时不联网。
 
-**0.4.0 支持双标准。** 旧命令继续使用 2015 版，按现行版要求交稿时加 `--standard 2025`。新版本可处理预印本、数据集、档案、报纸、地图和整刊。两个标准都可混合导入多份文献，按引用键清单生成书目。详见[标准差异和字段说明](docs/standards.md)。
+**0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。论文分章时，用 `--aux` 读取传统 BibTeX 辅助文件，跨文献库按首次引用编号。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
 
 | 同一输入 | 默认 2015 | 选择 2025 |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | 标准 | 责任者、标准名、编号及出版项 | 编号在前，后接标准名和类型标识 |
 | 预印本与数据集 | 沿用原有未知类型提示 | 独立的 [PP/OL]、[DS/OL] 模板 |
 
-## 30 秒复核两篇论文和一份引用清单
+## 快速复核四条真实书目和分章引用
 
 源码用户需准备 [MoonBit](https://www.moonbitlang.com/download) 和带完整 ICU 的 [Node.js](https://nodejs.org/en/download) 22.3+，建议 24 或更高。无需 npm 安装。在已克隆的仓库或作品包根目录执行
 
@@ -19,7 +19,7 @@
 sh scripts/demo.sh
 ```
 
-演示先逐字核对两篇真实论文的四组输出，再用一份包含重复引用的清单，从两份示例文件中选出三条文献。另用 12 条 2025 版样例对照两种输入和两种体制。任意一处差异都会让脚本失败。[原始书目、出版方链接及手写期望](docs/sources.md) 可供独立复核。发布包内已有编译结果时，演示仅使用 Node.js 和常用 Shell 工具。
+演示先逐字核对两篇真实论文的四组输出，再用一份包含重复引用的清单，从两份示例文件中选出三条文献。另用 12 条模拟样例、1 篇预印本和 1 个数据集核对 2025 版两种输入及体制，并比对分章辅助文件与手写清单。任意一处差异都会让脚本失败。[原始书目、出版方链接及手写期望](docs/sources.md) 可供独立复核。发布包内已有编译结果时，演示仅使用 Node.js 和常用 Shell 工具。
 
 [运行与安装](#运行) · [命令行参数](#命令行) · [库接口](#作为库使用) · [实测报告](TESTS.md) · [演示指南](docs/demo.md)
 
@@ -161,7 +161,7 @@ moon run cmd/gb7714 -- examples/verified.bib --compare
 moon run cmd/gb7714 -- examples/mixed.bib --compare --style author-year --format markdown -o changes.md
 ```
 
-同一组输入分别按两版解析、排序和渲染。对照报告列出文字变化或位置变化的记录、两个版本的位置、原文件和两版全部诊断。文字与位置变化可以重叠。仅有诊断变化的条目可在诊断区查看。支持多文件、`--order`、标准输入及 `-o`。自动化可选 `--format json` 或调用 `@gb.compare_standards(sources, style=AuthorYear)`。详见[对照测试](compare_test.mbt)。
+同一组输入分别按两版解析、排序和渲染。对照报告列出文字变化或位置变化的记录、两个版本的位置、原文件和两版全部诊断。文字与位置变化可以重叠。仅有诊断变化的条目可在诊断区查看。支持多文件、`--order`、`--aux`、标准输入及 `-o`。自动化可选 `--format json` 或调用 `@gb.compare_standards(sources, style=AuthorYear)`。详见[对照测试](compare_test.mbt)。
 
 对照模式下，两版任一方遇到语法或选取错误都会返回 1，不写入目标。一般警告随报告一起输出，成功生成报告返回 0。请单独用 `--standard 2025 --check` 执行提交前检查。对照模式不可与 `--standard`、`--check`、`--strict` 或报告选项并用。
 
@@ -207,6 +207,10 @@ moon run cmd/gb7714 -- examples/gb2025.json --standard 2025 --style author-year 
 导入 CSL-JSON 时忽略顶层字段名的 ASCII 大小写。同条记录中若同时出现 DOI 和 doi 等冲突键，返回 1，避免键值被覆盖。姓名仅含 given 时保留原文并提示复核。日期结构、常见字段类型和 DOI 形态异常可用 `--check --report-json` 定位。
 
 DOI 解析器先分离链接参数，再对 URL 中的标识符做一次 UTF-8 百分号解码。支持 doi.org、dx.doi.org 及明确的 doi 参数、含 doi: 前缀的 id 或 persistentId 参数。裸 DOI 不解码，保留加号。根据 [DOI Handbook 第 2 章](https://www.doi.org/doi-handbook/DOIHandbook_2025.pdf)检查常见 10. 数字段和非空后缀，离线检查无法证明标识符已登记。见[导入反例](integrity_test.mbt)。
+
+## 从 Git 提交构建作品包
+
+在干净的 Git 工作区运行 `sh scripts/package.sh`。需有上述工具链，以及 Git、zip、unzip 和 shasum。脚本先运行测试，再导出当前提交的源文件、编译后的 CLI 和 MoonBit 核心库版权文件。附加文件使用提交时间和统一权限，便于相同环境下核对两次打包的结果。执行 `(cd dist && shasum -a 256 -c SHA256SUMS)` 检查 ZIP 和独立 CLI。已解压的作品包没有 Git 历史，可用 `sh scripts/check.sh` 复建并验证源码。
 
 ## 适用边界
 

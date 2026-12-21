@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 const cli = process.argv[2] || '_build/js/release/build/cmd/gb7714/gb7714.js'
 const n = 10000
@@ -48,6 +48,31 @@ try {
     assert.ok(row.endsWith('DOI:10.5555/'+(n-1-i)+'.'),row)
   }
   console.log('mixed-order',2*n,'citations',rows.length,'records',ms,'ms',Buffer.byteLength(r.stdout),'bytes')
+
+  // The auxiliary input repeats each source key, ten citations per TeX command.
+  const citations = keys.concat([...keys].reverse())
+  const commands = []
+  for (let i=0; i<citations.length; i+=10) {
+    commands.push('\\citation{'+citations.slice(i,i+10).join(',')+'}')
+  }
+  const aux = commands.join('\n')
+  const begin = performance.now()
+  const result = spawnSync(process.execPath,[resolve(cli),'even.bib','odd.json','--aux','-','--compare','--format','json'],
+    {cwd:tmp,encoding:'utf8',input:aux,maxBuffer:16*1024*1024,timeout:60000})
+  const elapsed = Math.round(performance.now()-begin)
+  assert.equal(result.status,0,result.stderr?.slice(0,300) || result.error?.message)
+  const report = JSON.parse(result.stdout)
+  assert.deepEqual([report.total,report.changed,report.moved,report.differences.length],[n,n,0,n])
+  assert.deepEqual(report.diagnostics_2015,[])
+  assert.deepEqual(report.diagnostics_2025,[])
+  for (const [i,entry] of report.differences.entries()) {
+    assert.equal(entry.key,keys[i])
+    for (const edition of ['2015','2025']) {
+      assert.equal(entry['position_'+edition],i+1)
+      assert.ok(entry['text_'+edition].endsWith('DOI:10.5555/'+(n-1-i)+'.'))
+    }
+  }
+  console.log('aux-compare',2*n,'citations',report.total,'records',elapsed,'ms',Buffer.byteLength(result.stdout),'bytes')
 } finally {
   rmSync(tmp,{recursive:true,force:true})
 }

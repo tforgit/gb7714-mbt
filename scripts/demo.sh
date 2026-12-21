@@ -49,3 +49,12 @@ node "$cli" examples/conference.bib examples/chapters.json --aux examples/thesis
 diff -u examples/ordered.txt "$out"
 printf '分章顺序校验通过。以下用两篇真实书目核对版本差异。\n'
 node "$cli" examples/verified.bib --compare
+
+printf '\n复核预印本版本、数据集年份和 DOI。两种输入应给出相同书目。\n'
+for style in author-year numeric; do
+  for ext in bib json; do
+    node "$cli" "examples/research.$ext" --standard 2025 --style "$style" --strict > "$out"
+    diff -u "examples/research-$style.txt" "$out"
+  done
+done
+cat "$out"

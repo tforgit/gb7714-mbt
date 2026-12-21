@@ -53,7 +53,7 @@ try {
   assert.equal(run(['-','--input','bibtex'],0,read(bib)).stdout,read('examples/numeric.txt'))
   assert.equal(run(['-','--input','csl'],0,'\ufeff'+read(csl)).stdout,read('examples/numeric.txt'))
   assert.match(run(['-h']).stdout,/--style/)
-  assert.match(run(['--version']).stdout,/0\.4\.0/)
+  assert.match(run(['--version']).stdout,/0\.5\.0/)
   for (const args of [[],['-'],['-','-','--input','bibtex'],['--unknown'],[bib,'--style','foo'],[bib,'--format','xml'],[bib,'--output'],[bib,'--report','--report-json']]) {
     assert.match(run(args,2).stderr,/--help/)
   }
@@ -279,7 +279,14 @@ try {
   assert.equal(JSON.parse(run([...books,'--aux',missing,'--report-json'],1).stderr)[0].source,missing)
   const nodepth = run([...books,'--aux','-','--strict','--report-json'],1,'\\citation{zhou}\n\\@input{no.aux}\n')
   assert.equal(JSON.parse(nodepth.stderr)[0].source,'-:line 2')
-  console.log('CLI OK · '+checks+' runs · 20 legacy + 12 GB 2025 paired records · 2 inputs × 2 styles')
+  for (const style of ['numeric','author-year']) {
+    for (const ext of ['bib','json']) {
+      const r = run(['examples/research.'+ext,'--standard','2025','--style',style,'--strict'])
+      assert.equal(r.stderr,'')
+      assert.equal(r.stdout,read('examples/research-'+style+'.txt'))
+    }
+  }
+  console.log('CLI OK · '+checks+' runs · 20 legacy + 14 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})
 }
