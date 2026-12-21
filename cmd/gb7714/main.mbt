@@ -9,6 +9,7 @@ fn help() -> String {
     #|  --compare                   比较 2015 和 2025 的书目、排序及诊断，可用 --format json
     #|  --standard 2015|2025        选择著录标准，默认 2015，影响解析、校验与输出
     #|  --input bibtex|csl          单文件指定格式，多文件中用于 - 和未知后缀
+    #|  --aux PATH                  按 LaTeX 辅助文件选取文献，先主文件，再显式提供各子文件
     #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
     #|  --format text|markdown      纯文本（默认）或 Markdown 列表
@@ -52,6 +53,7 @@ fn json_report(
 fn run(args : Array[String]) -> Int32 {
   let inputs : Array[String] = []
   let mut order_file = ""
+  let aux_files : Array[String] = []
   let mut output = "-"
   let mut mode = ""
   let mut standard : @gb.StandardVersion = Gb2015
@@ -89,6 +91,7 @@ fn run(args : Array[String]) -> Int32 {
       "--standard"
       | "--style"
       | "--format"
+      | "--aux"
       | "--order"
       | "--input"
       | "--output"
@@ -115,6 +118,12 @@ fn run(args : Array[String]) -> Int32 {
             format = if value == "markdown" { Markdown } else { Text }
           }
           ("--input", "bibtex" | "csl") => mode = value
+          ("--aux", _) => {
+            if value == "-" && aux_files.contains("-") {
+              return usage("辅助文件只能读取一次标准输入")
+            }
+            aux_files.push(value)
+          }
           ("--order", _) => {
             if order_file != "" {
               return usage("只能指定一份引用清单")
@@ -163,11 +172,14 @@ fn run(args : Array[String]) -> Int32 {
     return usage("两种诊断格式只能选择一种")
   }
   // Validate the full argument list before consuming stdin.
-  if order_file == "-" && inputs.contains("-") {
+  if order_file != "" && !aux_files.is_empty() {
+    return usage("--aux 与 --order 不能同时使用")
+  }
+  if (order_file == "-" || aux_files.contains("-")) && inputs.contains("-") {
     return usage("引用清单和文献不能同时读取标准输入")
   }
   let multi = inputs.length() > 1
-  let qualify = compare || multi || order_file != ""
+  let qualify = compare || multi || order_file != "" || !aux_files.is_empty()
   let kinds : Array[@gb.InputKind] = []
   for input in inputs {
     let path = input.to_lower()
@@ -220,11 +232,26 @@ fn run(args : Array[String]) -> Int32 {
     inputs.push(order_file)
     Some(manifest[0])
   }
+  let aux : Array[@gb.AuxFile] = []
+  for file in aux_files {
+    let contents = read_file(file)
+    if contents[1] != "" {
+      if json || compare_json {
+        json_report([], failure=(file, contents[1]))
+      } else {
+        stderr("读取失败 " + file + ": " + contents[1])
+      }
+      return 1
+    }
+    aux.push({ name: file, text: contents[0], })
+    inputs.push(file)
+  }
   if compare {
     let diff = @gb.compare_standards(
       sources,
       style~,
       order?,
+      aux~,
       order_name=order_file,
     )
     let rendered = if compare_json {
@@ -238,7 +265,13 @@ fn run(args : Array[String]) -> Int32 {
     }
     return deliver(inputs, output, rendered, [], compare_json, false)
   }
-  let lib = @gb.parse_sources(sources, standard~, order?, order_name=order_file)
+  let lib = @gb.parse_sources(
+    sources,
+    standard~,
+    order?,
+    aux~,
+    order_name=order_file,
+  )
   let errors = lib.has_errors()
   if !json && (report || errors || strict) {
     for d in lib.diagnostics {

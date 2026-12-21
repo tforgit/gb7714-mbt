@@ -255,6 +255,30 @@ try {
   const noComparison = run([broken,'--compare','--format','json','-o',dest],1)
   assert.equal(JSON.parse(noComparison.stderr).diagnostics_2025[0].code,'syntax')
   assert.equal(read(dest),unchanged)
+  const aux = ['--aux','examples/thesis.aux','--aux','examples/chapter.aux']
+  assert.equal(run([...books,...aux,'--strict']).stdout,ordered)
+  assert.equal(run([...books,...aux,'--standard','2025','--strict']).stdout,current.stdout)
+  assert.equal(run([...books,...aux,'--compare','--format','json']).stdout,
+    run([...books,'--order',manifest,'--compare','--format','json']).stdout)
+  const auxMissing = run([...books,...aux.slice(0,2),'--report-json','-o',dest],1)
+  const error = JSON.parse(auxMissing.stderr)[0]
+  assert.equal(error.code,'aux-missing')
+  assert.equal(error.source,'examples/thesis.aux:line 3')
+  assert.equal(read(dest),unchanged)
+  const auxInput = '\\citation{river,paper-b,river,zhou}\n'
+  assert.equal(run([...books,'--aux','-'],0,auxInput).stdout,ordered)
+  const auxFile = join(tmp,'论文.aux')
+  writeFileSync(auxFile,auxInput)
+  const auxAlias = join(tmp,'aux-hl')
+  linkSync(auxFile,auxAlias)
+  for (const out of [auxFile,auxAlias]) run([...books,'--aux',auxFile,'-o',out],1)
+  assert.equal(read(auxFile),auxInput)
+  run([...books,'--aux','-','--order',manifest],2)
+  run(['-','--input','bibtex','--aux','-'],2)
+  run([...books,'--aux','-','--aux','-'],2)
+  assert.equal(JSON.parse(run([...books,'--aux',missing,'--report-json'],1).stderr)[0].source,missing)
+  const nodepth = run([...books,'--aux','-','--strict','--report-json'],1,'\\citation{zhou}\n\\@input{no.aux}\n')
+  assert.equal(JSON.parse(nodepth.stderr)[0].source,'-:line 2')
   console.log('CLI OK · '+checks+' runs · 20 legacy + 12 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})

@@ -43,3 +43,9 @@ for style in numeric author-year; do
 done
 printf '\n2025 版的 12 条样例已逐字比对两种输入和两种体制。以下三条由引用清单选出。\n'
 printf 'std\ndata\npp\n' | node "$cli" examples/gb2025.json --standard 2025 --order - --strict
+
+printf '\n分章辅助文件与手工引用清单的结果应相同\n'
+node "$cli" examples/conference.bib examples/chapters.json --aux examples/thesis.aux --aux examples/chapter.aux --strict > "$out"
+diff -u examples/ordered.txt "$out"
+printf '分章顺序校验通过。以下用两篇真实书目核对版本差异。\n'
+node "$cli" examples/verified.bib --compare

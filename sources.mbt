@@ -22,9 +22,14 @@ pub fn parse_sources(
   sources : Array[Source],
   standard~ : StandardVersion = Gb2015,
   order? : String,
+  aux~ : Array[AuxFile] = [],
   order_name~ : String = "order",
 ) -> Library {
   let lib : Library = { standard, entries: [], diagnostics: [], }
+  if order is Some(_) && !aux.is_empty() {
+    lib.warn("input", "", "aux-file", "不能同时指定清单和辅助文件")
+    return lib
+  }
   if sources.is_empty() {
     lib.warn("input", "", "invalid-record", "需要至少一个文献来源")
     return lib
@@ -46,8 +51,17 @@ pub fn parse_sources(
   if !links.is_empty() {
     lib.resolve_links(links)
   }
-  let result = if order is Some(text) {
-    lib.select_order(text, order_name, links)
+  let result = if order is Some(_) || !aux.is_empty() {
+    lib.select_order(
+      order,
+      aux,
+      if aux.is_empty() {
+        order_name
+      } else {
+        aux[0].name
+      },
+      links,
+    )
   } else {
     lib
   }

@@ -310,6 +310,7 @@ pub fn Diagnostic::is_error(d : Diagnostic) -> Bool {
     | "order-unknown"
     | "order-empty"
     | "order-ambiguous" => true
+    code if code.has_prefix("aux-") => true
     _ => false
   }
 }

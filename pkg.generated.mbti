@@ -6,17 +6,22 @@ import {
 }
 
 // Values
-pub fn compare_standards(Array[Source], style? : Style, order? : String, order_name? : String) -> Comparison
+pub fn compare_standards(Array[Source], style? : Style, order? : String, aux? : Array[AuxFile], order_name? : String) -> Comparison
 
 pub fn parse_bibtex(String, standard? : StandardVersion) -> Library
 
 pub fn parse_csl(String, standard? : StandardVersion) -> Library
 
-pub fn parse_sources(Array[Source], standard? : StandardVersion, order? : String, order_name? : String) -> Library
+pub fn parse_sources(Array[Source], standard? : StandardVersion, order? : String, aux? : Array[AuxFile], order_name? : String) -> Library
 
 // Errors
 
 // Types and methods
+pub(all) struct AuxFile {
+  name : String
+  text : String
+}
+
 #derive(@json.ToJson)
 pub struct Comparison {
   total : Int32

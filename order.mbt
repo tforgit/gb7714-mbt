@@ -3,7 +3,8 @@
 /// on a failed lookup: skipping one citation would renumber later references.
 fn Library::select_order(
   lib : Library,
-  text : String,
+  text : String?,
+  aux : Array[AuxFile],
   name : String,
   links : Array[(Int32, String)],
 ) -> Library {
@@ -24,25 +25,16 @@ fn Library::select_order(
     diagnostics: [],
   }
   let seen : Map[String, Bool] = Map([])
-  let lines = text
-    .trim_start(chars="\uFEFF")
-    .to_owned()
-    .replace_all(old="\r\n", new="\n")
-    .replace_all(old="\r", new="\n")
-  let mut line = 0
-  for raw in lines.split("\n") {
-    line += 1
-    let key = raw.trim().to_owned()
+  fn choose(key : String, location : String) -> Unit {
     if key == "" || seen.contains(key) {
-      continue
+      return
     }
     seen[key] = true
-    let location = "\{name}:line \{line}"
     guard first.get(key) is Some(index) else {
       selected.warn(
         location, key, "order-unknown", "文献库中找不到该键",
       )
-      continue
+      return
     }
     let entry = lib.entries[index]
     if conflicts.get(key) is Some(other) {
@@ -56,7 +48,16 @@ fn Library::select_order(
       selected.entries.push(entry)
     }
   }
-  if seen.is_empty() {
+  if text is Some(manifest) {
+    let mut line = 0
+    for raw in normalized_lines(manifest).split("\n") {
+      line += 1
+      choose(raw.trim().to_owned(), "\{name}:line \{line}")
+    }
+  } else {
+    selected.read_aux(aux, lib.entries, choose)
+  }
+  if seen.is_empty() && selected.diagnostics.is_empty() {
     selected.warn(name, "", "order-empty", "引用清单为空")
   }
   if !selected.diagnostics.is_empty() {

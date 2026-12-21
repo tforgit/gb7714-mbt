@@ -85,6 +85,7 @@ sh scripts/check.sh
 | --- | --- |
 | `FILE` | 一个或多个 UTF-8 文件，按 .bib 或 .json 后缀识别。标准输入 `-` 最多用一次 |
 | `--input bibtex\|csl` | 单文件时指定格式。多文件时仅用于 stdin 和未知后缀，这两者必须指定 |
+| `--aux PATH` | 从传统 BibTeX 辅助文件取得引用顺序。先列主文件，再用同一选项列出所需子文件 |
 | `--order PATH` | 按引用清单选取文献。每行一个键，`-` 表示从标准输入读取清单 |
 | `--compare` | 两版迁移对照。可用 text、markdown 或仅对照模式支持的 json |
 | `--standard 2015\|2025` | 默认保持 2015 版。显式选 2025 会同时切换姓名、字段检查和著录模板 |
@@ -121,9 +122,21 @@ moon run cmd/gb7714 -- examples/verified.bib examples/verified.json --check
 moon run cmd/gb7714 -- examples/conference.bib examples/chapters.json --order examples/order.txt --strict
 ```
 
-- 清单采用 UTF-8，键区分大小写，忽略首尾空白和空行。使用 `--order -` 时文献必须来自文件。需要自行提供键，本工具不读取论文正文。
+- 清单采用 UTF-8，键区分大小写，忽略首尾空白和空行。使用 `--order -` 时文献必须来自文件。用清单时需自行提供键，也可直接读取下述辅助文件。
 - 顺序编码按首次出现编号。著者年制仅对选中条目排序并重新计算同年后缀。解析先处理全部来源，保留语法错误和相关父条目的解析提示，缺项和重复检查仅作用于入选条目。
 - 清单为空、键不存在或重名时，CLI 返回 1，不生成部分书目。可用 `--check --report-json` 查找问题行和重名来源。`-o` 同时保护文献输入和清单文件。
+
+## 直接使用 LaTeX 辅助文件
+
+已有传统 BibTeX 工程可使用 LaTeX 编译生成的 .aux 文件，省去手工整理顺序。仓库附带[主文件](examples/thesis.aux)和[分章文件](examples/chapter.aux)，运行以下示例无需安装 TeX。
+
+```sh
+moon run cmd/gb7714 -- examples/conference.bib examples/chapters.json --aux examples/thesis.aux --aux examples/chapter.aux --strict
+```
+
+- 按 `\citation{key1,key2}` 出现顺序选取，重复键只列一次。`\citation{*}` 在当前位置按来源顺序插入尚未选取的全部记录。键区分大小写。
+- `\@input{chapter.aux}` 按主文件所在目录匹配显式提供的路径。主文件放在第一个 `--aux`，其他文件顺序不限。不自动访问任何文件，也不执行 TeX。缺少子文件、循环、未用子文件、重复通配符或引用行损坏时返回 1，拒绝部分输出。
+- 与 `--order` 二选一，可搭配 `--compare`。支持传统单行指令和行尾注释，不展开宏或多行指令，不支持 biblatex、Biber 或直接解析 .tex。库调用传 `aux=[{name: "main.aux", text: aux_text}]`。
 
 ## 作为库使用
 
