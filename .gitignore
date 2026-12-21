@@ -1,0 +1,13 @@
+.tools/
+_build/
+target/
+.mooncakes/
+.DS_Store
+dist/
+*.log
+# Private competition management notes
+/BRIEF.md
+/RULES.md
+/STATUS.md
+/SUBMISSION.md
+/TASKS.md
