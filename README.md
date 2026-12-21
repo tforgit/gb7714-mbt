@@ -1,0 +1,133 @@
+# gb7714-mbt
+
+用 MoonBit 把 BibTeX 或 CSL-JSON 转成 GB/T 7714—2015 常用格式的参考文献表。适合把文献管理器导出的数据接入论文写作或 Markdown 构建流程。程序离线运行，不发送文献，不查询 DOI。
+
+## 先看一条结果
+
+[混合示例](examples/mixed.bib) 的第一条引用了期刊名宏，包含四名作者和双连字符页码。
+
+```bibtex
+@string{journalName = "信息" # "技术"}
+@article{demo1,
+  author = {林青 and 陈江 and 王维 and 李明},
+  title = {离线检索研究},
+  journal = journalName,
+  year = 2024,
+  volume = 18,
+  number = 2,
+  pages = {11--19},
+  doi = {10.5555/demo.01}
+}
+```
+
+顺序编码制下，该条输出为
+
+```text
+[1] 林青，陈江，王维，等. 离线检索研究[J]. 信息技术, 2024, 18(2): 11-19. DOI:10.5555/demo.01.
+```
+
+切换著者-出版年制后，年份移到作者后，卷期页仍保留在刊名后。
+
+```text
+林青，陈江，王维，等, 2024. 离线检索研究[J]. 信息技术, 18(2): 11-19. DOI:10.5555/demo.01.
+```
+
+全部 16 条虚构样例同时提供 [BibTeX](examples/mixed.bib)、[CSL-JSON](examples/mixed.json)、[顺序编码结果](examples/numeric.txt) 和 [著者年结果](examples/author-year.txt)。
+
+## 运行
+
+**解压版**已附 MoonBit 编译出的 `bin/gb7714.cjs`。请用带完整 ICU 的 [Node.js](https://nodejs.org/en/download) 22.3+，建议 24 或更高。在解压目录运行，无需 npm 安装。
+
+```sh
+node bin/gb7714.cjs examples/mixed.bib --strict
+node bin/gb7714.cjs examples/mixed.json --style author-year --format markdown -o references.md
+node bin/gb7714.cjs examples/issues.bib --report
+node scripts/verify.mjs bin/gb7714.cjs
+```
+
+**源码版**另需 Git 和 [MoonBit 官方工具链](https://www.moonbitlang.com/download)。实测 moon 0.1.20261207、moonc 1.0.0-rc2、Node 26.13.1。若当前目录已有项目专用工具链，可在 macOS 或 Linux 的终端先运行以下两行。
+
+```sh
+export MOON_HOME="$PWD/.tools/moon"
+export PATH="$MOON_HOME/bin:$PATH"
+```
+
+已全局安装 MoonBit 的源码用户跳过这两行。默认目标为 JS，使用 MoonBit 标准库，无外部 Mooncakes 包。
+
+```sh
+moon version --all
+moon run cmd/gb7714 -- examples/mixed.bib --strict
+moon run cmd/gb7714 -- examples/mixed.json --style author-year --format markdown -o references.md
+moon test
+sh scripts/check.sh
+```
+
+完整回归脚本会自动识别项目专用工具链。Windows 可在 Git Bash 中运行脚本。测试数据与结果见 [测试报告](TESTS.md)，验收演示见 [演示指南](docs/demo.md)。
+
+## 命令行
+
+| 选项 | 行为 |
+| --- | --- |
+| `FILE` | 单个 UTF-8 文件，按 .bib 或 .json 后缀识别。用 `-` 从 stdin 读取 |
+| `--input bibtex\|csl` | 指定输入，stdin 必填 |
+| `--style numeric\|author-year` | 默认顺序编码，可切换著者-出版年 |
+| `--format text\|markdown` | 默认纯文本。Markdown 使用无序列表并转义标记 |
+| `-o PATH` / `--output PATH` | 默认 stdout。写文件时成功后替换目标普通文件，拒绝输入本身、硬链接别名和符号链接 |
+| `--report` / `--report-json` | 二选一，在 stderr 输出可读诊断或 JSON 数组 |
+| `--strict` | 任何文献诊断都阻止生成正文，适合自动检查 |
+| `--help` / `--version` | 帮助或版本 |
+
+例如从管道读取，将报告与正文分别保存。诊断文件中的 `source` 为 BibTeX 的行号或 CSL 的条目序号，均从 1 开始。用 Node 直接运行可以避免构建器日志混入 JSON。
+
+```sh
+node bin/gb7714.cjs - --input bibtex --report-json < examples/issues.bib > refs.txt 2> issues.json
+```
+
+默认保留有缺项的条目。语法错误或无效记录会停止 CLI 输出。退出码 0 表示成功，1 表示解析或读写失败，2 表示参数错误，3 表示严格检查发现警告。读写错误使用纯文本 stderr。推荐用 `-o` 写文件，Shell 的 `>` 会在程序启动前清空目标。
+
+## 作为库使用
+
+在同一模块的其他包中，将 `"local/gb7714" @gb` 放入 `moon.pkg` 的 import 块。以下为可直接放入该包的函数。
+
+```moonbit
+fn bibliography(input : String) -> String {
+  let lib = @gb.parse_bibtex(input)
+  if lib.has_errors() {
+    return "输入无法完整解析"
+  }
+  lib.render(style=AuthorYear, format=Text)
+}
+```
+
+CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diagnostics`，可检查 `e.field("year")`、`e.authors` 或 `d.code`。解析失败时库保留已恢复的完整条目，由调用者决定是否展示。典型 API 与精确类型见 [接口文件](pkg.generated.mbti) 和 [黑盒测试](format_test.mbt)。
+
+## 著录规则和数据约定
+
+本项目针对 [GB/T 7714—2015](https://www2.abc.edu.cn/xbbjb/upload/2025-03/25030610463645.pdf) 第 4、8、9、10 章的常用中英文情形。著录采用以下映射，未识别类型标为 `[Z]` 并提示。
+
+| 标志 | BibTeX | CSL-JSON | 重点字段 |
+| --- | --- | --- | --- |
+| [J] | article | article-journal | 刊名、卷或期、页码或文章号 |
+| [M] | book | book | 出版地、出版者，支持版次与引文页码 |
+| [C] | inproceedings / conference | paper-conference | 析出论文用 // 连接会议录，再列出版信息和页码 |
+| [D] | phdthesis / mastersthesis / thesis | thesis | 地点与学位授予单位 |
+| [P] | patent | patent | 专利号、完整公告日期 |
+| [S] | standard | standard | 标准号、出版地、出版者 |
+| [EB/OL] | misc / online / electronic | webpage | 更新日期、引用日期、URL |
+| [R] | techreport / report | report | 出版地、机构，可附报告号 |
+
+- 作者不超过三人时全列。超出时取前三人，加“等”或“et al.”。中文按原名，西文姓大写、名取首字母。用 `author={{Research and Design}}` 或 CSL 的 `literal` 保留机构。BibTeX 姓名前后顺序可用逗号明确。
+- 顺序编码按输入先后编号，调用者应先按正文引用顺序排列。著者年模式按中文、西文分组，组内按作者、年份、题名、输入序号排序。同一显示作者同年用 a、b 等区分。显式 `language` 或 `langid` 优先，否则根据题名及首位作者是否含汉字推断。JS 用 ICU 拼音排序，多音字可在同组统一提供 `sortkey`。其他后端默认按 UTF-16 码元排序。
+- BibTeX 支持前置 `@string`、`#`、嵌套分组、引号、跨行、数字、注释和常用转义。CSL 接收单个对象或数组，识别 `issued` 和 `accessed` 的首组 `date-parts`。日期建议用 YYYY、YYYY-MM 或 YYYY-MM-DD，引用日用完整日期。
+- 有 URL 的其他类型增加 /OL。仅有 DOI 时保留原类型，移除常见 DOI 前缀。若 URL 已含对应 DOI，末尾省略重复 DOI。页码的双连字符和长横线统一为短横线。
+- 检查 key、作者、标题、年份及表中类型相关信息。key 区分大小写，DOI 忽略大小写，题名压缩空白并转小写后结合年份比较。查重只提示，不删除条目。遇到非标准元数据可先用 `--report` 核对。
+
+## 适用边界
+
+这是 2015 版的常用子集。未覆盖所有文种、译者和多卷书、交叉引用继承、完整 TeX 宏、数学排版或正文引文提取。简写姓名、姓名词缀和多音字需要人工复核。缺项不会联网补全，期刊无卷期的连续出版记录可能触发提示。示例中的 DOI、网址和出版信息仅供测试。投稿前请按目标院校或期刊细则复核。
+
+## 实现与来源
+
+原创 MoonBit 实现，AI 参与接口设计、代码、测试和文档。输入适配后共用一套模板，查重建立三个索引，排序仅作用于副本。JS 互操作限于 Node 文件与进程操作、ICU 排序。详见 [技术方案和答辩要点](docs/design.md)。格式参考上述标准，字段参考 [CSL 数据模式](https://github.com/citation-style-language/schema/blob/master/schemas/input/csl-data.json)。未移植第三方格式化器。
+
+源代码采用 [MIT](LICENSE) 许可证。发布包中的 JS 包含 MoonBit 标准库编译结果，随包附上相应许可证和 NOTICE。

@@ -1,0 +1,41 @@
+# 三分钟演示
+
+解压后在项目根目录打开终端。使用 Node.js 24 或更高版本即可演示发布包。源码用户先运行 `moon build --release`，将下文的 `bin/gb7714.cjs` 替换成 `_build/js/release/build/cmd/gb7714/gb7714.js`。
+
+## 1. 从混合文献生成论文清单
+
+```sh
+node bin/gb7714.cjs examples/mixed.bib --strict
+```
+
+展示 [原始记录](../examples/mixed.bib) 的宏和四名作者，核对第 1 条作者截断、页码和 DOI，第 5 条会议录分隔符，第 13 条双日期。共应有 16 行。
+
+## 2. 切换输入、体制和输出
+
+```sh
+node bin/gb7714.cjs examples/mixed.json --style author-year
+node bin/gb7714.cjs examples/mixed.json --style author-year --format markdown -o references.md
+```
+
+预览 references.md。检查中文在前，首条为东湖实验室，西文从 DOE 开始。对照第 1 步同一篇期刊论文的年份位置。
+
+## 3. 定位重复、阻止错误输出
+
+```sh
+node bin/gb7714.cjs examples/issues.bib --report
+node bin/gb7714.cjs examples/issues.bib --strict -o references.md
+echo $?
+```
+
+第二条记录会指回第一条。严格模式应返回 3，上一步生成的文件保持不变。演示时可打开文件确认。
+
+## 4. 重跑验证
+
+```sh
+node scripts/verify.mjs bin/gb7714.cjs
+node scripts/bench.mjs bin/gb7714.cjs
+```
+
+有 MoonBit 时再执行 `sh scripts/check.sh`。测试脚本用临时目录检查异常路径，不需要账户、密钥或联网。
+
+建议录屏或截图依次保留宏及对应输出、Markdown 预览、带源位置的重复诊断、严格模式退出码和测试汇总。录制前关闭私人通知，避免展示本机敏感目录。
