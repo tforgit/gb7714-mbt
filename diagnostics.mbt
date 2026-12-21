@@ -46,6 +46,15 @@ fn Library::check(lib : Library) -> Unit {
         warn("missing", "缺少 \{name}")
       }
     }
+    if e.kind == Journal && e.field("volume") == "" && e.field("issue") == "" {
+      warn("missing", "缺少 volume 或 issue")
+    }
+    for field in ["date", "accessed"] {
+      let value = e.field(field)
+      if value != "" && !valid_date(value, field == "accessed") {
+        warn("invalid-date", "请核对 " + field + " 日期 " + value)
+      }
+    }
     if e.kind == Patent && e.field("date").length() < 10 {
       warn("incomplete-date", "专利公告日应包含年月日")
     }
@@ -57,4 +66,49 @@ fn Library::check(lib : Library) -> Unit {
       index(titles, title + "|" + year, "duplicate-title-year")
     }
   }
+}
+
+///|
+/// Publication dates can be partial. Access dates must identify a calendar day.
+fn valid_date(s : String, full : Bool) -> Bool {
+  let parts = s.split("-").collect()
+  if parts.length() > 3 || (full && parts.length() != 3) {
+    return false
+  }
+  let values : Array[Int32] = []
+  for i, part in parts {
+    let width = if i == 0 { 4 } else { 2 }
+    if part.length() != width {
+      return false
+    }
+    let mut n = 0
+    for c in part {
+      if !c.is_ascii_digit() {
+        return false
+      }
+      n = n * 10 + (c.to_int() - 48)
+    }
+    if n == 0 {
+      return false
+    }
+    values.push(n)
+  }
+  if values.length() < 2 {
+    return true
+  }
+  let month = values[1]
+  if month > 12 {
+    return false
+  }
+  if values.length() == 2 {
+    return true
+  }
+  let y = values[0]
+  let leap = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
+  let days = match month {
+    2 => if leap { 29 } else { 28 }
+    4 | 6 | 9 | 11 => 30
+    _ => 31
+  }
+  values[2] <= days
 }

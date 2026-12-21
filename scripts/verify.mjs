@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, linkSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
+
+const cli = resolve(process.argv[2] || '_build/js/release/build/cmd/gb7714/gb7714.js')
+const tmp = mkdtempSync(join(tmpdir(), 'gb7714-check-'))
+const read = file => readFileSync(file, 'utf8')
+let checks = 0
+function run(args, code = 0, input = '') {
+  const result = spawnSync(process.execPath, [cli, ...args], {input, encoding:'utf8', timeout:15000})
+  if (result.error) throw result.error
+  assert.equal(result.status, code, args.join(' ') + '\n' + result.stderr)
+  if (code) {
+    assert.equal(result.stdout, '')
+    assert.ok(result.stderr.length)
+    assert.doesNotMatch(result.stderr, /at .*\.js:\d+:/)
+  }
+  checks++
+  return result
+}
+
+try {
+  const bib = 'examples/mixed.bib'
+  const csl = 'examples/mixed.json'
+  const issues = 'examples/issues.bib'
+  const dest = join(tmp,'文献 output.md')
+  for (const style of ['numeric','author-year']) {
+    const expected = read('examples/'+style+'.txt')
+    assert.equal(expected.trimEnd().split('\n').length,16)
+    for (const file of [bib,csl]) {
+      const result = run([file,'--style',style,'--strict'])
+      assert.equal(result.stdout, expected)
+      assert.equal(result.stderr, '')
+    }
+    const md = run([bib,'--style',style,'--format','markdown']).stdout
+    assert.equal(md.split('\n').filter(s=>s.startsWith('- ')).length,16)
+    assert.ok(md.includes('\\[J\\]'))
+    assert.equal(run([csl,'--style',style,'--format','markdown','-o',dest]).stdout,'')
+    assert.equal(read(dest),md)
+  }
+  assert.equal(run(['-','--input','bibtex'],0,read(bib)).stdout,read('examples/numeric.txt'))
+  assert.equal(run(['-','--input','csl'],0,'\ufeff'+read(csl)).stdout,read('examples/numeric.txt'))
+  assert.match(run(['-h']).stdout,/--style/)
+  assert.match(run(['--version']).stdout,/0\.1\.0/)
+  for (const args of [[],['-'],[bib,csl],['--unknown'],[bib,'--style','foo'],[bib,'--format','xml'],[bib,'--output'],[bib,'--report','--report-json']]) {
+    assert.match(run(args,2).stderr,/--help/)
+  }
+  assert.equal(run([issues]).stderr,'')
+  assert.match(run([issues,'--report']).stderr,/line 2 .*duplicate-key/)
+  const warnings = JSON.parse(run([issues,'--report-json']).stderr)
+  assert.equal(warnings.length,9)
+  for (const code of ['missing','duplicate-title-year','duplicate-key','duplicate-doi','unknown-type']) {
+    assert.ok(warnings.some(w=>w.code===code))
+  }
+  writeFileSync(dest,'keep')
+  run([issues,'--strict','-o',dest],3)
+  assert.equal(read(dest),'keep')
+  const bad = '@book{k,\n title = ,}\n@book{y,title={valid}}'
+  assert.match(run(['--input','bibtex','-','-o',dest],1,bad).stderr,/line 2/)
+  assert.equal(read(dest),'keep')
+  run(['--input','csl','-'],1,'[')
+  run(['--input','bibtex','-'],1,Buffer.from([255]))
+  run([join(tmp,'absent.json')],1)
+  run([bib,'-o',tmp],1)
+  const source = join(tmp,'copy.bib')
+  const hard = join(tmp,'hardlink')
+  const soft = join(tmp,'symlink')
+  writeFileSync(source,read(bib))
+  linkSync(source,hard)
+  symlinkSync(source,soft)
+  for (const target of [source,hard,soft]) run([source,'-o',target],1)
+  assert.equal(read(source),read(bib))
+  console.log('CLI OK · '+checks+' runs · 16 references × 2 formats of input × 2 styles')
+} finally {
+  rmSync(tmp,{recursive:true,force:true})
+}

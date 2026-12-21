@@ -165,6 +165,13 @@ fn Library::add(
   }
   let date = first(f, ["date", "issued", "year"])
   let year = year_of(date)
+  let url = first(f, ["url"])
+  let supplied = doi_id(first(f, ["doi"]))
+  let doi = if supplied == "" && doi_id(url) != url {
+    doi_id(url)
+  } else {
+    supplied
+  }
   let fields = {
     "title": first(f, ["title"]),
     "year": year,
@@ -181,8 +188,8 @@ fn Library::add(
     .replace_all(old="--", new="-")
     .replace_all(old="–", new="-")
     .replace_all(old="—", new="-"),
-    "url": first(f, ["url"]),
-    "doi": doi_id(first(f, ["doi"])),
+    "url": url,
+    "doi": doi,
     "accessed": first(f, ["accessed", "urldate"]),
     "edition": first(f, ["edition"]),
     "language": first(f, ["language", "langid"]),

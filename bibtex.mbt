@@ -4,6 +4,7 @@ priv struct Reader {
   mut pos : Int32
   mut line : Int32
   mut key : String
+  mut expanded : Int32
   macros : Map[String, String]
   lib : Library
 }
@@ -68,7 +69,11 @@ fn Reader::expect(r : Reader, c : Char) -> Unit raise Malformed {
 
 ///|
 /// Scan iteratively. Quotes close only at brace depth zero. Preserve escaped delimiters.
-fn Reader::group(r : Reader, close : Char) -> String raise Malformed {
+fn Reader::group(
+  r : Reader,
+  close : Char,
+  recover~ : Bool = true,
+) -> String raise Malformed {
   let start_line = r.line
   r.step()
   let start = r.pos
@@ -92,7 +97,7 @@ fn Reader::group(r : Reader, close : Char) -> String raise Malformed {
         raise Malformed("多余的结束括号")
       }
       depth -= 1
-    } else if c == '@' && r.pos > 0 && r.chars[r.pos - 1] == '\n' {
+    } else if recover && c == '@' && r.pos > 0 && r.chars[r.pos - 1] == '\n' {
       // Resynchronize on a new column-one entry after an unterminated value.
       let mut i = r.pos + 1
       while i < r.chars.length() && r.chars[i].is_ascii_alphabetic() {
@@ -126,6 +131,11 @@ fn Reader::value(r : Reader) -> String raise Malformed {
           raise Malformed("缺少字段值")
         }
         if r.macros.get(token.to_lower()) is Some(v) {
+          // Bound cumulative expansion, including references inside macro definitions.
+          if v.length() > 16777216 - r.expanded {
+            raise Malformed("宏展开累计超过 16 Mi 个 UTF-16 码元")
+          }
+          r.expanded += v.length()
           out.write_string(v)
         } else {
           if !token.iter().all(c => c.is_ascii_digit()) {
@@ -165,7 +175,7 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
     _ => raise Malformed("缺少条目起始括号")
   }
   if ty == "comment" || ty == "preamble" {
-    ignore(r.group(close))
+    ignore(r.group(close, recover=false))
     return
   }
   r.step()
@@ -242,6 +252,7 @@ pub fn parse_bibtex(text : String) -> Library {
     pos: 0,
     line: 1,
     key: "",
+    expanded: 0,
     macros: {},
     lib,
   }

@@ -107,3 +107,29 @@ test "alphabetical ordering ignores string length for surnames and titles" {
     ),
   )
 }
+
+///|
+test "conference, thesis, patent, standard, web and report templates" {
+  let lib = @gb7714.parse_bibtex(
+    (
+      #|@inproceedings{c,author={李雨},title={项},booktitle={集},year=2022,address={北京},publisher={书局},pages={1--2}}
+      #|@phdthesis{d,author={王一},title={篇},school={大学},address={上海},year=2020}
+      #|@patent{p,holder={机构},title={设备},number={CN1},date={2021-04-30}}
+      #|@standard{s,author={研究所},title={标准},number={ABC},year=2025,address={武汉},publisher={书局}}
+      #|@online{w,author={张三},title={指南},date={2020-05-06},urldate={2024-01-01},url={https://example.org}}
+      #|@techreport{r,author={张四},title={报告},year=2023,address={苏州},institution={学院}}
+    ),
+  )
+  assert_eq(lib.diagnostics.length(), 0)
+  assert_eq(
+    lib.render(),
+    (
+      #|[1] 李雨. 项[C]//集. 北京: 书局, 2022: 1-2.
+      #|[2] 王一. 篇[D]. 上海: 大学, 2020.
+      #|[3] 机构. 设备: CN1[P]. 2021-04-30.
+      #|[4] 研究所. 标准: ABC[S]. 武汉: 书局, 2025.
+      #|[5] 张三. 指南[EB/OL]. (2020-05-06)[2024-01-01]. https://example.org.
+      #|[6] 张四. 报告[R]. 苏州: 学院, 2023.
+    ),
+  )
+}

@@ -98,3 +98,44 @@ test "undefined macros and duplicate fields" {
   assert_eq(lib.entries[0].field("title"), "OK")
   assert_eq(lib.entries[0].field("publisher"), "A")
 }
+
+///|
+test "commented records stay hidden, CRLF line count remains accurate" {
+  let lib = @gb7714.parse_bibtex(
+    "@comment{\r\n@book{hide,title={no}}\r\n}\r\n@book{ok,title={yes}}",
+  )
+  assert_eq(lib.entries.length(), 1)
+  assert_eq(lib.entries[0].source, "line 4")
+  assert_false(lib.has_errors())
+}
+
+///|
+test "date precision and leap years" {
+  for
+    value in [
+      "2023-02-29", "1900-02-29", "2024-04-31", "2024-13-01", "2025-02", "2025-00-12",
+    ] {
+    let lib = @gb7714.parse_bibtex("@misc{x,urldate={" + value + "}}")
+    assert_true(lib.diagnostics.any(d => d.code == "invalid-date"))
+  }
+  let lib = @gb7714.parse_bibtex("@misc{x,urldate={2000-02-29},date={2025-02}}")
+  assert_false(lib.diagnostics.any(d => d.code == "invalid-date"))
+}
+
+///|
+test "a resolver link matches a plain DOI across records" {
+  let lib = @gb7714.parse_bibtex(
+    "@book{x,url={https://doi.org/10.5555/A}}@book{y,doi={10.5555/a}}",
+  )
+  assert_true(lib.diagnostics.any(d => d.code == "duplicate-doi"))
+}
+
+///|
+test "nested values are scanned iteratively" {
+  let opening = Array::make(3000, "{").join("")
+  let closing = Array::make(3000, "}").join("")
+  let lib = @gb7714.parse_bibtex(
+    "@book{x,title=" + opening + "🌙" + closing + "}",
+  )
+  assert_eq(lib.entries[0].field("title"), "🌙")
+}
