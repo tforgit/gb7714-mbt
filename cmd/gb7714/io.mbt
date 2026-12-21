@@ -1,0 +1,48 @@
+///|
+/// Return [text, error] so a failed read never looks like an empty file.
+extern "js" fn read_file(path : String) -> FixedArray[String] =
+  #| function(path) {
+  #|   try {
+  #|     const fs = process.getBuiltinModule('fs');
+  #|     const bytes = fs.readFileSync(path === '-' ? 0 : path);
+  #|     return [new TextDecoder('utf-8', {fatal:true}).decode(bytes), ''];
+  #|   } catch(e) { return ['', e.message]; }
+  #| }
+
+///|
+/// Write to an exclusive sibling first. Reject aliases of the input, symlinks and devices.
+extern "js" fn write_file(
+  input : String,
+  path : String,
+  text : String,
+) -> String =
+  #| function(input,path,text) {
+  #|   const fs = process.getBuiltinModule('fs');
+  #|   const tmp = path + '.gb7714-' + process.pid;
+  #|   let fd;
+  #|   try {
+  #|     const dest = fs.lstatSync(path, {throwIfNoEntry:false});
+  #|     if (dest) {
+  #|       if (!dest.isFile()) return '需要普通文件路径';
+  #|
+  #|       const original = input === '-' ? fs.fstatSync(0) : fs.statSync(input);
+  #|       if (dest.dev === original.dev && dest.ino === original.ino) return '输入与输出是同一文件';
+  #|     }
+  #|     fd = fs.openSync(tmp,'wx',0o600);
+  #|     try { fs.writeFileSync(fd,text); } finally { fs.closeSync(fd); }
+  #|     fs.renameSync(tmp,path);
+  #|     return '';
+  #|   } catch(e) {
+  #|     if (fd !== undefined) { try { fs.unlinkSync(tmp); } catch {} }
+  #|     return e.message;
+  #|   }
+  #| }
+
+///|
+extern "js" fn stderr(text : String) -> Unit =
+  #| (text) => { process.stderr.write(text + '\n'); }
+
+///|
+/// Let Node drain pipes before exiting, even for a long diagnostic report.
+extern "js" fn set_status(code : Int32) -> Unit =
+  #| (code) => { process.exitCode = code; }

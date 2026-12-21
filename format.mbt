@@ -184,7 +184,7 @@ extern "js" fn compare_zh(a : String, b : String) -> Int32 =
 ///|
 #cfg(not(target="js"))
 fn compare_zh(a : String, b : String) -> Int32 {
-  a.compare(b)
+  lex_order(a, b)
 }
 
 ///|
@@ -202,7 +202,11 @@ fn compare_rows(a : Row, b : Row) -> Int32 {
   if a.zh != b.zh {
     return if a.zh { -1 } else { 1 }
   }
-  let order = if a.zh { compare_zh(a.key, b.key) } else { a.key.compare(b.key) }
+  let order = if a.zh {
+    compare_zh(a.key, b.key)
+  } else {
+    lex_order(a.key, b.key)
+  }
   if order != 0 {
     return order
   }
@@ -210,7 +214,7 @@ fn compare_rows(a : Row, b : Row) -> Int32 {
   if years != 0 {
     return years
   }
-  let titles = a.entry.field("title").compare(b.entry.field("title"))
+  let titles = lex_order(a.entry.field("title"), b.entry.field("title"))
   if titles != 0 {
     titles
   } else {
@@ -282,4 +286,15 @@ pub fn Library::render(
     }
   }
   lines.join("\n")
+}
+
+///|
+/// String.compare in the target toolchain compares length first.
+fn lex_order(a : String, b : String) -> Int32 {
+  for i = 0; i < a.length() && i < b.length(); i = i + 1 {
+    if a[i] != b[i] {
+      return a[i].compare(b[i])
+    }
+  }
+  a.length().compare(b.length())
 }

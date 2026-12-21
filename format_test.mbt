@@ -88,3 +88,22 @@ test "Chinese names use pinyin" {
   )
   assert_true(lib.render(style=AuthorYear).has_prefix("陈二"))
 }
+
+///|
+test "alphabetical ordering ignores string length for surnames and titles" {
+  let lib = @gb7714.parse_bibtex(
+    (
+      #|@book{z,author={Tim Yu},title={Z},year=2024}
+      #|@book{a,author={Tim Anderson},title={Z},year=2024}
+      #|@book{b,author={Tim Anderson},title={Alpha},year=2024}
+    ),
+  )
+  assert_eq(
+    lib.render(style=AuthorYear),
+    (
+      #|ANDERSON T, 2024a. Alpha[M].
+      #|ANDERSON T, 2024b. Z[M].
+      #|YU T, 2024. Z[M].
+    ),
+  )
+}

@@ -1,0 +1,16 @@
+东湖实验室, 2021. 书页分拣装置: CN-DEMO-1[P]. 2021-12-03.
+高林，郭洋, 2025. 短文本索引[C]//数据论坛论文集. 西安: 范例出版社: 17-25.
+林青，陈江，王维，等, 2024. 离线检索研究[J]. 信息技术, 18(2): 11-19. DOI:10.5555/demo.01.
+示例标准委员会, 2022. 数据交换规范: TEST 1-2022[S]. 北京: 范例出版社.
+示例图书馆, 2024. 查阅指南[EB/OL]. (2024-01-03)[2025-02-04]. https://example.org/guide.
+孙海, 2022. 文献消歧方法[D]. 杭州: 示例大学.
+王明, 2023. 目录学入门[M]. 2版. 南京: 示例出版社: 1-8.
+于小春，王明，田池, 2023. 馆藏调研: TR-9[R]. 广州: 示例研究院.
+DOE J A, RAY J, WOOD P, et al., 2021. Local indexes[J/OL]. Data Notes(4): 6-8[2025-01-02]. https://example.org/index.
+Example Labs, 2022. Page sorter: US-DEMO-2[P]. 2022-02-06.
+Example Standards Board, 2024. Metadata records: TEST 2:2024[S]. Bern: ESB.
+HILL A, 2022. Open archives[R]. Leeds: Demo Group.
+LEE T, 2023. Tiny parsers[C]//Proceedings of Text Lab. York: Lab Press: 3-7.
+LI M, 2024. Index design[D]. Bath: Example University.
+LOVELACE A, 2020. Notes on algorithms[M]. 3rd ed. London: Sample Press.
+Research and Design, 2025. Catalog help[EB/OL]. (2025-04-30)[2025-05-03]. https://example.org/help.

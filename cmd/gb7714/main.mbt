@@ -1,0 +1,139 @@
+///|
+const VERSION = "0.1.0"
+
+///|
+fn help() -> String {
+  (
+    #|gb7714 · 离线参考文献表生成器 (GB/T 7714-2015)
+    #|用法  gb7714 <文件.bib|文件.json|-> [选项]
+    #|  --input bibtex|csl          指定输入格式，标准输入 - 必填
+    #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
+    #|  --format text|markdown      纯文本（默认）或 Markdown 列表
+    #|  -o, --output PATH           写入文件，默认输出到 stdout
+    #|  --report                    在 stderr 输出诊断
+    #|  --report-json               在 stderr 输出 JSON 诊断数组
+    #|  --strict                    遇到任何诊断均停止输出，返回 3（语法错误返回 1）
+    #|  -h, --help                  查看帮助
+    #|  --version                   查看版本
+    #|示例  gb7714 examples/mixed.bib --style author-year --report
+  )
+}
+
+///|
+fn usage(message : String) -> Int32 {
+  stderr("gb7714: " + message + "。请用 --help 查看用法")
+  2
+}
+
+///|
+fn run(args : Array[String]) -> Int32 {
+  let mut input = ""
+  let mut output = "-"
+  let mut mode = ""
+  let mut style : @gb.Style = Numeric
+  let mut format : @gb.Format = Text
+  let mut report = false
+  let mut json = false
+  let mut strict = false
+  let mut i = 2
+  while i < args.length() {
+    let arg = args[i]
+    i += 1
+    match arg {
+      "--help" | "-h" => {
+        println(help())
+        return 0
+      }
+      "--version" => {
+        println("gb7714 " + VERSION)
+        return 0
+      }
+      "--report" => report = true
+      "--report-json" => json = true
+      "--strict" => strict = true
+      "--style" | "--format" | "--input" | "--output" | "-o" => {
+        if i >= args.length() ||
+          args[i] == "" ||
+          (args[i].has_prefix("-") && args[i] != "-") {
+          return usage(arg + " 缺少参数")
+        }
+        let value = args[i]
+        i += 1
+        match (arg, value) {
+          ("--style", "numeric") => style = Numeric
+          ("--style", "author-year") => style = AuthorYear
+          ("--format", "text") => format = Text
+          ("--format", "markdown") => format = Markdown
+          ("--input", "bibtex" | "csl") => mode = value
+          ("-o" | "--output", _) => output = value
+          _ => return usage("不支持的参数 " + arg + " " + value)
+        }
+      }
+      _ => {
+        if arg != "-" && arg.has_prefix("-") {
+          return usage("未知选项 " + arg)
+        }
+        if input != "" {
+          return usage("只能指定一个输入文件")
+        }
+        input = arg
+      }
+    }
+  }
+  if input == "" {
+    return usage("请指定输入文件")
+  }
+  if report && json {
+    return usage("两种诊断格式只能选择一种")
+  }
+  if mode == "" {
+    let path = input.to_lower()
+    if path.has_suffix(".bib") {
+      mode = "bibtex"
+    } else if path.has_suffix(".json") {
+      mode = "csl"
+    } else {
+      return usage("请用 --input bibtex 或 --input csl 指定格式")
+    }
+  }
+  let result = read_file(input)
+  if result[1] != "" {
+    stderr("读取失败 \{input}: " + result[1])
+    return 1
+  }
+  let lib = if mode == "bibtex" {
+    @gb.parse_bibtex(result[0])
+  } else {
+    @gb.parse_csl(result[0])
+  }
+  let errors = lib.has_errors()
+  if json {
+    stderr(Json(lib.diagnostics).stringify())
+  } else if report || errors || strict {
+    for d in lib.diagnostics {
+      stderr("\{input}:\{d.source} [\{d.code}] \{d.key} \{d.message}")
+    }
+  }
+  if errors {
+    return 1
+  }
+  if strict && !lib.diagnostics.is_empty() {
+    return 3
+  }
+  let rendered = lib.render(style~, format~)
+  if output == "-" {
+    println(rendered)
+  } else {
+    let err = write_file(input, output, rendered + "\n")
+    if err != "" {
+      stderr("写入失败 \{output}: " + err)
+      return 1
+    }
+  }
+  0
+}
+
+///|
+fn main {
+  set_status(run(@env.args()))
+}

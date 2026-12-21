@@ -1,0 +1,6 @@
+import {
+  "local/gb7714" @gb,
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
