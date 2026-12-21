@@ -6,6 +6,7 @@ fn help() -> String {
   (
     #|gb7714 · 离线参考文献表生成器 (GB/T 7714-2015 / 2025)
     #|用法  gb7714 <文件.bib|文件.json|-> [更多文件...] [选项]
+    #|  --compare                   比较 2015 和 2025 的书目、排序及诊断，可用 --format json
     #|  --standard 2015|2025        选择著录标准，默认 2015，影响解析、校验与输出
     #|  --input bibtex|csl          单文件指定格式，多文件中用于 - 和未知后缀
     #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
@@ -57,6 +58,8 @@ fn run(args : Array[String]) -> Int32 {
   let mut standard_set = false
   let mut style : @gb.Style = Numeric
   let mut format : @gb.Format = Text
+  let mut compare = false
+  let mut compare_json = false
   let mut report = false
   let mut json = false
   let mut strict = false
@@ -75,6 +78,7 @@ fn run(args : Array[String]) -> Int32 {
         println("gb7714 " + VERSION)
         return 0
       }
+      "--compare" => compare = true
       "--report" => report = true
       "--report-json" => json = true
       "--strict" => strict = true
@@ -106,8 +110,10 @@ fn run(args : Array[String]) -> Int32 {
           }
           ("--style", "numeric") => style = Numeric
           ("--style", "author-year") => style = AuthorYear
-          ("--format", "text") => format = Text
-          ("--format", "markdown") => format = Markdown
+          ("--format", "text" | "markdown" | "json") => {
+            compare_json = value == "json"
+            format = if value == "markdown" { Markdown } else { Text }
+          }
           ("--input", "bibtex" | "csl") => mode = value
           ("--order", _) => {
             if order_file != "" {
@@ -139,6 +145,14 @@ fn run(args : Array[String]) -> Int32 {
       }
     }
   }
+  if compare && (standard_set || report || json || strict) {
+    return usage(
+      "--compare 已包含两版诊断，不可与 --standard、--check、--strict 或报告选项并用",
+    )
+  }
+  if compare_json && !compare {
+    return usage("--format json 仅用于 --compare")
+  }
   if inputs.is_empty() {
     return usage("请指定输入文件")
   }
@@ -153,7 +167,7 @@ fn run(args : Array[String]) -> Int32 {
     return usage("引用清单和文献不能同时读取标准输入")
   }
   let multi = inputs.length() > 1
-  let qualify = multi || order_file != ""
+  let qualify = compare || multi || order_file != ""
   let kinds : Array[@gb.InputKind] = []
   for input in inputs {
     let path = input.to_lower()
@@ -173,7 +187,7 @@ fn run(args : Array[String]) -> Int32 {
   for idx, input in inputs {
     let result = read_file(input)
     if result[1] != "" {
-      if json {
+      if json || compare_json {
         json_report([], failure=(input, result[1]))
       } else {
         stderr("读取失败 \{input}: " + result[1])
@@ -190,12 +204,12 @@ fn run(args : Array[String]) -> Int32 {
       text: result[0],
     })
   }
-  let lib = if order_file == "" {
-    @gb.parse_sources(sources, standard~)
+  let order : String? = if order_file == "" {
+    None
   } else {
     let manifest = read_file(order_file)
     if manifest[1] != "" {
-      if json {
+      if json || compare_json {
         json_report([], failure=(order_file, manifest[1]))
       } else {
         stderr("读取失败 \{order_file}: " + manifest[1])
@@ -204,13 +218,27 @@ fn run(args : Array[String]) -> Int32 {
     }
     // Protect the order file against overwrites, including hard link aliases.
     inputs.push(order_file)
-    @gb.parse_sources(
+    Some(manifest[0])
+  }
+  if compare {
+    let diff = @gb.compare_standards(
       sources,
-      standard~,
-      order=manifest[0],
+      style~,
+      order?,
       order_name=order_file,
     )
+    let rendered = if compare_json {
+      Json(diff).stringify()
+    } else {
+      diff.render(format~)
+    }
+    if diff.has_errors() {
+      stderr(rendered)
+      return 1
+    }
+    return deliver(inputs, output, rendered, [], compare_json, false)
   }
+  let lib = @gb.parse_sources(sources, standard~, order?, order_name=order_file)
   let errors = lib.has_errors()
   if !json && (report || errors || strict) {
     for d in lib.diagnostics {
@@ -225,7 +253,25 @@ fn run(args : Array[String]) -> Int32 {
     }
     return if errors { 1 } else if refused { 3 } else { 0 }
   }
-  let rendered = lib.render(style~, format~)
+  deliver(
+    inputs,
+    output,
+    lib.render(style~, format~),
+    lib.diagnostics,
+    json,
+    json,
+  )
+}
+
+///|
+fn deliver(
+  inputs : Array[String],
+  output : String,
+  rendered : String,
+  diagnostics : Array[@gb.Diagnostic],
+  json : Bool,
+  report_success : Bool,
+) -> Int32 {
   if output == "-" {
     println(rendered)
   } else {
@@ -236,15 +282,15 @@ fn run(args : Array[String]) -> Int32 {
     )
     if err != "" {
       if json {
-        json_report(lib.diagnostics, failure=(output, err))
+        json_report(diagnostics, failure=(output, err))
       } else {
         stderr("写入失败 \{output}: " + err)
       }
       return 1
     }
   }
-  if json {
-    json_report(lib.diagnostics)
+  if report_success {
+    json_report(diagnostics)
   }
   0
 }

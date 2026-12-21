@@ -372,15 +372,26 @@ pub fn Library::render(
   style~ : Style = Numeric,
   format~ : Format = Text,
 ) -> String {
+  let lines : Array[String] = []
+  lib.each_reference(style, (_, s) => {
+    lines.push(if format == Markdown { "- " + markdown(s) } else { s })
+  })
+  lines.join("\n")
+}
+
+///|
+/// Emit the original selection index even after author-year sorting.
+fn Library::each_reference(
+  lib : Library,
+  style : Style,
+  output : (Int32, String) -> Unit,
+) -> Unit {
   let modern = lib.standard == Gb2025
   let numeric = style == Numeric
-  let lines : Array[String] = []
-  fn output(s : String) -> Unit {
-    lines.push(if format == Markdown { "- " + markdown(s) } else { s })
-  }
   if numeric {
     for i, e in lib.entries {
       output(
+        i,
         "[\{i+1}] " + render_entry(e, author_line(e, true), true, "", modern),
       )
     }
@@ -423,10 +434,12 @@ pub fn Library::render(
         suffix = letters(n)
         used[row.group] = n + 1
       }
-      output(render_entry(row.entry, row.creator, false, suffix, modern))
+      output(
+        row.index,
+        render_entry(row.entry, row.creator, false, suffix, modern),
+      )
     }
   }
-  lines.join("\n")
 }
 
 ///|

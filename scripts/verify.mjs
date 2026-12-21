@@ -227,6 +227,34 @@ try {
   assert.equal(duplicate.length,1)
   assert.equal(duplicate[0].code,'duplicate-doi')
   assert.match(duplicate[0].message,/verified\.json:item 1/)
+  for (const style of ['numeric','author-year']) {
+    const files = [bib,'examples/verified.json','--style',style]
+    const diff = JSON.parse(run([...files,'--compare','--format','json']).stdout)
+    const before = run([...files,'--standard','2015']).stdout.trimEnd().split('\n')
+    const after = run([...files,'--standard','2025']).stdout.trimEnd().split('\n')
+    assert.equal(diff.total,18)
+    assert.equal(diff.diagnostics_2015.length,0)
+    assert.deepEqual(diff.diagnostics_2025.map(d=>d.key),['demo15','demo16'])
+    for (const d of diff.differences) {
+      assert.equal(before[d.position_2015-1],d.text_2015)
+      assert.equal(after[d.position_2025-1],d.text_2025)
+    }
+    assert.equal(diff.changed,diff.differences.filter(d=>d.text_2015!==d.text_2025).length)
+    assert.equal(diff.moved,diff.differences.filter(d=>d.position_2015!==d.position_2025).length)
+  }
+  const textDiff = run(['examples/verified.bib','--compare'])
+  assert.match(textDiff.stdout,/共 2 条，文字变化 1 条/)
+  assert.match(textDiff.stdout,/turing1950/)
+  const filteredDiff = run(['-','--input','bibtex','--compare','--format','markdown','--order',manifest,'examples/chapters.json'],0,read(books[0]))
+  assert.match(filteredDiff.stdout,/## river/)
+  assert.match(filteredDiff.stdout,/共 3 条/)
+  for (const flags of [['--standard','2015'],['--strict'],['--report-json'],['--check']]) run([bib,'--compare',...flags],2)
+  run([bib,'--format','json'],2)
+  run([source,'--compare','-o',hard],1)
+  assert.equal(read(source),read(bib))
+  const noComparison = run([broken,'--compare','--format','json','-o',dest],1)
+  assert.equal(JSON.parse(noComparison.stderr).diagnostics_2025[0].code,'syntax')
+  assert.equal(read(dest),unchanged)
   console.log('CLI OK · '+checks+' runs · 20 legacy + 12 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})

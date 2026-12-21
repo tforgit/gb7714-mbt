@@ -86,6 +86,7 @@ sh scripts/check.sh
 | `FILE` | 一个或多个 UTF-8 文件，按 .bib 或 .json 后缀识别。标准输入 `-` 最多用一次 |
 | `--input bibtex\|csl` | 单文件时指定格式。多文件时仅用于 stdin 和未知后缀，这两者必须指定 |
 | `--order PATH` | 按引用清单选取文献。每行一个键，`-` 表示从标准输入读取清单 |
+| `--compare` | 两版迁移对照。可用 text、markdown 或仅对照模式支持的 json |
 | `--standard 2015\|2025` | 默认保持 2015 版。显式选 2025 会同时切换姓名、字段检查和著录模板 |
 | `--style numeric\|author-year` | 默认顺序编码，可切换著者-出版年 |
 | `--format text\|markdown` | 默认纯文本。Markdown 使用无序列表并转义标记 |
@@ -139,6 +140,17 @@ fn bibliography(input : String) -> String {
 ```
 
 多来源用 `@gb.parse_sources([{name: "a.bib", kind: BibTeX, text: a}, {name: "b.json", kind: Csl, text: b}])`，其中 a、b 是解码后的字符串。已有来源数组时可调用 `@gb.parse_sources(sources, order=keys, order_name="refs.txt")`，keys 是整份清单文本。单个 CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diagnostics`，可检查 `e.field("year")`、`e.authors` 或 `d.code`。解析失败时库保留已恢复的完整条目，由调用者决定是否展示。典型 API 与精确类型见 [接口文件](pkg.generated.mbti) 和 [黑盒测试](format_test.mbt)。
+
+## 升级前逐条比较
+
+```sh
+moon run cmd/gb7714 -- examples/verified.bib --compare
+moon run cmd/gb7714 -- examples/mixed.bib --compare --style author-year --format markdown -o changes.md
+```
+
+同一组输入分别按两版解析、排序和渲染。对照报告列出文字变化或位置变化的记录、两个版本的位置、原文件和两版全部诊断。文字与位置变化可以重叠。仅有诊断变化的条目可在诊断区查看。支持多文件、`--order`、标准输入及 `-o`。自动化可选 `--format json` 或调用 `@gb.compare_standards(sources, style=AuthorYear)`。详见[对照测试](compare_test.mbt)。
+
+对照模式下，两版任一方遇到语法或选取错误都会返回 1，不写入目标。一般警告随报告一起输出，成功生成报告返回 0。请单独用 `--standard 2025 --check` 执行提交前检查。对照模式不可与 `--standard`、`--check`、`--strict` 或报告选项并用。
 
 ## 切换著录标准
 

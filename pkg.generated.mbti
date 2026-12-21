@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn compare_standards(Array[Source], style? : Style, order? : String, order_name? : String) -> Comparison
+
 pub fn parse_bibtex(String, standard? : StandardVersion) -> Library
 
 pub fn parse_csl(String, standard? : StandardVersion) -> Library
@@ -16,6 +18,18 @@ pub fn parse_sources(Array[Source], standard? : StandardVersion, order? : String
 
 // Types and methods
 #derive(@json.ToJson)
+pub struct Comparison {
+  total : Int32
+  changed : Int32
+  moved : Int32
+  differences : Array[Difference]
+  diagnostics_2015 : Array[Diagnostic]
+  diagnostics_2025 : Array[Diagnostic]
+}
+pub fn Comparison::has_errors(Self) -> Bool
+pub fn Comparison::render(Self, format? : Format) -> String
+
+#derive(@json.ToJson)
 pub struct Diagnostic {
   source : String
   key : String
@@ -23,6 +37,16 @@ pub struct Diagnostic {
   message : String
 }
 pub fn Diagnostic::is_error(Self) -> Bool
+
+#derive(@json.ToJson)
+pub struct Difference {
+  key : String
+  source : String
+  position_2015 : Int32
+  position_2025 : Int32
+  text_2015 : String
+  text_2025 : String
+}
 
 pub struct Entry {
   key : String
