@@ -1,12 +1,42 @@
-\documentclass{article}
-\title{Checking a bibliography across two chapters}
-\author{gb7714-mbt reproducible example}
-\date{}
+\documentclass[a4paper,11pt]{article}
+\setlength{\textwidth}{156mm}
+\setlength{\oddsidemargin}{1.6mm}
+\setlength{\topmargin}{-9mm}
+\setlength{\headheight}{0pt}
+\setlength{\headsep}{0pt}
+\setlength{\textheight}{257mm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{empty}
+\linespread{1.14}
+\ifdefined\pdfpagewidth
+  \pdfpagewidth=\paperwidth
+  \pdfpageheight=\paperheight
+\else
+  \AtBeginDocument{\special{papersize=210mm,297mm}}
+\fi
+\providecommand{\GBEdition}{2015 / 2025}
 \begin{document}
-\maketitle
-The opening citation refers to Turing's original paper~\cite{turing1950}.
-The remaining records are synthetic fixtures for testing.
+\raggedright
+{\sffamily\small\bfseries gb7714-mbt\hfill GB/T 7714 \enspace \GBEdition\par}
+\vspace{2pt}\hrule\vspace{18pt}
+{\sffamily\LARGE\bfseries From in-text citations to a bibliography\par}
+{\itshape A reproducible example with two chapters and four source files\par}
+\vspace{6pt}
+The first citation points to Turing's 1950 paper~\cite{turing1950}. The remaining
+records are synthetic. Follow the numbers through both chapters, then check
+the list below against the source files.
+% Compact this float-free example only. Both chapters still have their own .aux.
+\begingroup
+\let\clearpage\relax
 \include{methods}
 \include{results}
+\endgroup
+\vspace{16pt}
+\hrule
+\renewcommand{\refname}{\sffamily Reference list}
 \IfFileExists{refs.bbl}{\input{refs.bbl}}{}
+\vfill
+\hrule
+{\footnotesize\sffamily Numeric citations\hfill BibTeX + CSL-JSON\hfill MoonBit / LaTeX\par}
 \end{document}

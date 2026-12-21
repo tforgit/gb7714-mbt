@@ -1,6 +1,6 @@
 # gb7714-mbt
 
-用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本或 Markdown。文献留在本地，运行时不联网。
+用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本、Markdown 或顺序编码 LaTeX 书目。文献留在本地，运行时不联网。
 
 **0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。论文分章时，用 `--aux` 从传统 BibTeX 辅助文件获得引用顺序，再用 `--format bbl` 生成可读回 LaTeX 的书目。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
 
@@ -10,6 +10,8 @@
 | 有 URL 的图书、期刊论文 | 检查并输出引用日期 | 省略引用日期 |
 | 标准 | 责任者、标准名、编号及出版项 | 编号在前，后接标准名和类型标识 |
 | 预印本与数据集 | 沿用原有未知类型提示 | 独立的 [PP/OL]、[DS/OL] 模板 |
+
+[三平台构建与测试](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml) · [LaTeX 工程](docs/latex.md) · [2015 版 PDF](examples/latex/previews/gb7714-2015.pdf) · [2025 版 PDF](examples/latex/previews/gb7714-2025.pdf)
 
 ## 快速复核四条真实书目和分章引用
 

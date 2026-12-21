@@ -1,6 +1,6 @@
 # gb7714-mbt 0.5.0 测试报告
 
-2026-12-22 在 macOS 27.2.1 arm64 本地执行。测试使用 moon 0.1.20261207 (454d7df)、moonc v1.0.0-rc2+ca74ebe6d、moonrun 0.1.20261207 和 Node.js v26.13.1。无网络请求、付费 API 或外部测试框架。
+2026-12-22 在 macOS 27.2.1 arm64 本地执行。测试使用 moon 0.1.20261207 (454d7df)、moonc v1.0.0-rc2+ca74ebe6d、moonrun 0.1.20261207 和 Node.js v26.13.1。常规本地测试离线执行。远端安装工具链和 TeX 初次获取基础资源需要网络。无付费 API 或第三方测试框架。
 
 ## 复现与结果
 
@@ -10,17 +10,34 @@
 | --- | --- | --- |
 | `moon fmt --check` | 通过 | 格式一致 |
 | `moon check --deny-warn` | 通过，零警告 | 源码与接口类型 |
-| `moon test` | 91/91 | JS 调试构建 |
-| `moon test --release` | 91/91 | JS 优化构建 |
-| `moon test . --target wasm-gc` | 90/90 | 核心库，跳过依赖 JS ICU 的拼音测试 |
+| `moon test` | 95/95 | JS 调试构建 |
+| `moon test --release` | 95/95 | JS 优化构建 |
+| `moon test . --target wasm-gc` | 94/94 | 核心库，跳过依赖 JS ICU 的拼音测试 |
 | `moon build --release` | 通过 | 生成 JS 命令行程序 |
-| `node scripts/verify.mjs` | 133/133 次 CLI 调用符合预期 | 输出、诊断、退出码与文件保护 |
+| `node scripts/verify.mjs` | 147/147 次 CLI 调用符合预期 | 输出、诊断、退出码与文件保护 |
 
 发布包直接运行 `node scripts/verify.mjs bin/gb7714.cjs` 即可复测 CLI。各构建重复执行同一组用例，不能将构建次数累加为独立测试数。
 
+## 真实工程与跨平台复验
+
+[公开测试记录](https://github.com/tforgit/gb7714-mbt/actions/runs/50852113971)对应 e816631，验证 0.5.0 的书目导出与路径修复。[后续运行](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml)按提交保留结果。工作流分别安装 MoonBit 与 Node，检出、构建、运行全部测试和演示，无需共用预编译文件。
+
+| 系统与 Node 主版本 | 证据 | 执行范围 |
+| --- | --- | --- |
+| Ubuntu / 22 | [通过](https://github.com/tforgit/gb7714-mbt/actions/runs/50852113971/job/156951635772) | 源码、CLI、演示和 pdfLaTeX 两版编译 |
+| Windows / 24 | [通过](https://github.com/tforgit/gb7714-mbt/actions/runs/50852113971/job/156951636409) | Git Bash 启动脚本，原生 MoonBit、Node 和 Windows 文件系统 |
+| macOS 15 / 26 | [通过](https://github.com/tforgit/gb7714-mbt/actions/runs/50852113971/job/156951636381) | 源码、CLI、演示 |
+| 本地 macOS arm64 / 26.13.1 | 本报告及[两版样张](examples/latex/previews/) | 源码、CLI、演示、离线 Tectonic 0.17.0 及 PDF 人工核验 |
+
+**复现过的故障**　旧树中的 aux.mbt 与 [Windows 保留名称](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file)冲突。路径扫描先失败，改名后通过。修复相对与绝对辅助文件路径混用、macOS 临时目录别名问题。使用全精度文件标识检查硬链接，并测试中文带空格路径、BOM 和 CRLF。若 Windows 拒绝创建文件符号链接，会明确记录并改测目录联接。各环境都检查输入自身和硬链接。
+
+**编译回读**　[四项核心测试](bbl_test.mbt)覆盖编号宽度、两个版本、非法和重复键、文本转义及不完整输入。无 TeX 时 CLI 仍核对两版书目全文、严格检查与目标保护。[真实工程脚本](scripts/latex.mjs)在全新目录内按每版三次编译运行。核对五个编号、书目原文、缺章退出码和旧文件保留、最终日志、PDF 文件头以及再次生成书目的稳定性。缺章试验在磁盘上保留未授权自动读取的章节文件。具体步骤见[工程说明](docs/latex.md)。
+
+**版面**　脚本只编译仓库内受控的 TeX 样例。两份随包样张为 Tectonic 本地输出，均为 A4 单页，另以页面渲染与文本提取复核。不同引擎和字体可能产生不同的排版与 PDF 字节。三平台矩阵只覆盖列出的组合，Windows 上未运行 TeX 编译，也未验证中文排版或院校模板。
+
 ## 核心库覆盖率
 
-执行 `moon coverage analyze -p tforgit/gb7714 -- -f full_summary`，命中 1582/1610 个插桩点，约 98.26%。统计限于 JS 目标的核心包，不计 CLI、Node.js 文件操作或 Wasm-GC 专用分支。插桩点覆盖率不能说明所有文种和著录细则均正确。
+执行 `moon coverage analyze -p tforgit/gb7714 -- -f full_summary`，命中 1627/1658 个插桩点，约 98.13%。统计限于 JS 目标的核心包，不计 CLI、Node.js 文件操作或 Wasm-GC 专用分支。插桩点覆盖率不能说明所有文种和著录细则均正确。
 
 | 模块 | 命中 / 总数 |
 | --- | --- |
@@ -36,6 +53,7 @@
 | DOI 识别与解码 | 95 / 99 |
 | 分章辅助文件 | 97 / 99 |
 | 版本对照 | 47 / 47 |
+| LaTeX 书目 | 45 / 48 |
 
 ## 验收覆盖
 
@@ -49,7 +67,7 @@
 | 诊断 | [问题输入](examples/issues.bib) 应得到 9 条诊断，覆盖缺项、未知类型、重复 key、同 DOI 和同题名同年。另测空值不误报、闰年与引用日期精度 |
 | CLI | [集成脚本](scripts/verify.mjs) 直接启动 Node 子进程，验证 stdin、BOM、非法 UTF-8、缺参、错误文件路径、中文空格路径、帮助、JSON 报告及退出码 0/1/2/3。测试严格模式和语法错误保留已有文件，拒绝覆盖输入、硬链接和符号链接 |
 
-## 0.5.0 评审回归
+## 0.5.0 首轮评审回归（真实工程验证前）
 
 | 评审发现 | 复核方法 | JS 各构建 / Wasm-GC / CLI |
 | --- | --- | --- |
@@ -120,8 +138,8 @@ node scripts/compare-2015.mjs /path/to/0.3.0/bin/gb7714.cjs bin/gb7714.cjs
 | 2015 双来源按引用清单编号 | 339 / 340 / 332 | 339 | 686678 |
 | 双来源辅助文件与版本对照 | 517 / 504 / 545 | 517 | 2527922 |
 
-这是单机合成数据的观察值。实际结果受运行环境、字段长度和姓名语言影响，未测内存峰值。
+这是 0.5.0 首轮构建的单机合成数据观察值。实际结果受运行环境、字段长度和姓名语言影响，未测内存峰值。
 
 ## 范围与限制
 
-验收工程材料覆盖 MoonBit 源码、MIT 许可、可复现示例、必要测试和设计说明。测试结论仅针对上述软件行为，不代表赛事审核结果或所有 GB/T 条款均已验证。未实测 Windows、Linux 或其他 Node 版本，未对真实论文数据做人工专家盲评。完整适用范围见 [README](README.md)。
+验收工程材料覆盖 MoonBit 源码、MIT 许可、可复现示例、必要测试和设计说明。测试结论仅针对上述软件行为，不代表赛事审核结果或所有 GB/T 条款均已验证。未对真实论文数据做人工专家盲评。不同操作系统和运行时组合的实测范围见上表。完整适用范围见 [README](README.md)。

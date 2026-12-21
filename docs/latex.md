@@ -2,9 +2,11 @@
 
 [示例工程](../examples/latex/)是自建的最小工程，包含一份主文件、两个独立包含的章节、两份 BibTeX 和两份 CSL-JSON。主文件引用真实论文，分章用合成数据测试重复引用、补列书目、父项继承和符号转义。输入文献共八条，只选中五条。不同章节的参数顺序不影响正文中的首次出现次序。
 
+无需 TeX 即可打开 [2015 版 A4 样张](../examples/latex/previews/gb7714-2015.pdf) 与 [2025 版 A4 样张](../examples/latex/previews/gb7714-2025.pdf)。两份样张用 Tectonic 0.17.0 生成。第一条的姓氏与第二条的访问日期体现了版本差异。为了同页展示，这个没有浮动图表的演示工程仅在两次 `\include` 周围局部取消强制换页，保留分章辅助文件。真实论文可沿用模板分页规则。
+
 ## 一键复验
 
-在作品包根目录执行 `node scripts/latex.mjs pdflatex bin/gb7714.cjs`。也可把 pdflatex 换为 tectonic。源码版先执行 `moon build --release`，再运行 `node scripts/latex.mjs pdflatex`。脚本检查 TeX 日志、编号、生成的 PDF 文件头和书目全文，结束后清理临时文件。首次编译尚无书目，允许未定义引用。最终日志必须没有未定义或重复引用、缺字与要求重跑的警告。
+在作品包根目录执行 `node scripts/latex.mjs pdflatex bin/gb7714.cjs`。也可把 pdflatex 换为 tectonic。源码版先执行 `moon build --release`，再运行 `node scripts/latex.mjs pdflatex`。脚本检查 TeX 日志、编号、生成的 PDF 文件头和书目全文，结束后清理临时文件。设置环境变量 `GB7714_PDF_DIR` 可将带版本号的两份 PDF 保存至指定目录，遇同名文件会停止，避免覆盖。首次编译尚无书目，允许未定义引用。最终日志必须没有未定义或重复引用、缺字与要求重跑的警告。
 
 | 最终编号 | 文献键 | 来源和复核点 |
 | --- | --- | --- |
@@ -16,7 +18,7 @@
 
 脚本特意在磁盘上保留 results.aux，却不将其传给 CLI。期望报告 aux-missing 并保留已有 refs.bbl。随后重新编译，逐一核对主文件的 `\bibcite` 与[人工顺序](../examples/latex/keys.txt)，读回最终辅助文件再次生成书目，要求与[2015 期望](../examples/latex/expected-2015.bbl)或[2025 期望](../examples/latex/expected-2025.bbl)完全一致。
 
-## 保留 PDF 并人工检查
+## 手工接入和排查
 
 在解压版的 `examples/latex` 目录运行。以下步骤假设可用 pdfLaTeX，结果留在当前目录。源码版将 CLI 路径替换成 `../../_build/js/release/build/cmd/gb7714/gb7714.js`。
 

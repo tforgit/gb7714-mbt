@@ -1,2 +1,3 @@
 # Keep source snapshots, fixtures and the CLI's UTF-8 output byte-comparable.
 * text=auto eol=lf
+*.pdf binary

@@ -1,7 +1,7 @@
 // Run only the repository's own .tex example in a fresh directory per edition.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { constants, copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,7 +26,9 @@ console.log(run(root,engine,['--version']).stdout.split('\n')[0])
 for (const standard of ['2015','2025']) {
   const cwd = mkdtempSync(join(tmpdir(),'gb7714-latex-'))
   try {
-    for (const name of ['paper.tex','methods.tex','results.tex']) {
+    const paper = read(join(fixture,'paper.tex'))
+    writeFileSync(join(cwd,'paper.tex'),'\\def\\GBEdition{'+standard+'}\n'+paper)
+    for (const name of ['methods.tex','results.tex']) {
       copyFileSync(join(fixture,name),join(cwd,name))
     }
     const compile = () => run(cwd,engine,engine === 'pdflatex'
@@ -53,7 +55,7 @@ for (const standard of ['2015','2025']) {
     compile()
     compile()
     const log = read(join(cwd,'paper.log'))
-    assert.doesNotMatch(log,/undefined (?:references|citations)|citation .*undefined|multiply defined|missing character|rerun to get cross-references/i)
+    assert.doesNotMatch(log,/undefined (?:references|citations)|citation .*undefined|multiply defined|missing character|overfull|rerun to get cross-references/i)
     const finalAux = read(join(cwd,'paper.aux'))
     const labels = [...finalAux.matchAll(/\\bibcite\{([^}]+)\}\{(\d+)\}/g)].map(m=>[m[1],Number(m[2])])
     assert.deepEqual(labels,keys.map((key,i)=>[key,i+1]))
@@ -61,6 +63,11 @@ for (const standard of ['2015','2025']) {
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-')
     // Reimport LaTeX's new .aux including the generated \bibcite directives.
     assert.equal(run(cwd,process.execPath,args).stdout,expected)
+    if (process.env.GB7714_PDF_DIR) {
+      const dir = resolve(process.env.GB7714_PDF_DIR)
+      mkdirSync(dir,{recursive:true})
+      copyFileSync(join(cwd,'paper.pdf'),join(dir,'gb7714-'+standard+'.pdf'),constants.COPYFILE_EXCL)
+    }
     console.log('LaTeX OK · '+standard+' · '+labels.map(([k,n])=>k+'='+n).join(', ')+' · '+pdf.length+' PDF bytes')
   } finally {
     rmSync(cwd,{recursive:true,force:true})
