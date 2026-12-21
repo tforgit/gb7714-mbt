@@ -26,6 +26,10 @@ try {
   const csl = 'examples/mixed.json'
   const issues = 'examples/issues.bib'
   assert.equal(run(['examples/conference.bib','--strict']).stdout,read('examples/conference.txt'))
+  for (const ext of ['bib','json']) {
+    assert.equal(run(['examples/chapters.'+ext,'--strict']).stdout,read('examples/chapters.txt'))
+    assert.equal(run(['examples/chapters.'+ext,'--style','author-year','--strict']).stdout,read('examples/chapters-author-year.txt'))
+  }
   const dest = join(tmp,'文献 output.md')
   for (const style of ['numeric','author-year']) {
     const expected = read('examples/'+style+'.txt')
@@ -93,7 +97,7 @@ try {
   symlinkSync(source,soft)
   for (const target of [source,hard,soft]) run([source,'-o',target],1)
   assert.equal(read(source),read(bib))
-  console.log('CLI OK · '+checks+' runs · 18 references × 2 formats of input × 2 styles')
+  console.log('CLI OK · '+checks+' runs · 20 paired references, including chapters × 2 formats of input × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})
 }

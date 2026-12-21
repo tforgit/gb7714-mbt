@@ -3,6 +3,7 @@
 pub(all) enum Kind {
   Journal
   Book
+  Chapter
   Conference
   Proceedings
   Thesis
@@ -43,6 +44,7 @@ pub struct Entry {
   authors : Array[String]
   more_authors : Bool
   editors : NameList
+  container_authors : NameList
   translators : NameList
   fields : Map[String, String]
 }
@@ -191,12 +193,14 @@ fn Library::add(
   source : String,
   byline : NameList,
   editors : NameList,
+  container_authors : NameList,
   translators : NameList,
   f : Map[String, String],
 ) -> Unit {
   let kind = match raw.to_lower() {
     "article" | "article-journal" => Journal
     "book" => Book
+    "chapter" | "incollection" | "inbook" => Chapter
     "proceedings" => Proceedings
     "inproceedings" | "conference" | "paper-conference" => Conference
     "mastersthesis" | "phdthesis" | "thesis" => Thesis
@@ -263,6 +267,7 @@ fn Library::add(
     authors: lead.people,
     more_authors: lead.more,
     editors,
+    container_authors,
     translators,
     fields,
   })

@@ -115,6 +115,7 @@ CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diag
 | --- | --- | --- | --- |
 | [J] | article | article-journal | 刊名、卷或期、页码或文章号 |
 | [M] | book | book | 出版地、出版者，支持版次与引文页码 |
+| [M]// | incollection / inbook | chapter | 章名、书名、母书作者或编者、版次、章节页码 |
 | [C] | inproceedings / conference | paper-conference | 析出论文用 // 连接编者、会议录名、出版信息和页码 |
 | [C] | proceedings | — | 独立会议录，可通过 crossref 为论文提供共享字段 |
 | [D] | phdthesis / mastersthesis / thesis | thesis | 地点与学位授予单位 |
@@ -125,6 +126,7 @@ CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diag
 
 - 作者不超过三人时全列。超出时取前三人，加“等”或“et al.”。中文按原名，西文姓大写、名取首字母。用 `author={{Research and Design}}` 或 CSL 的 `literal` 保留机构。BibTeX 姓名前后顺序可用逗号明确。末尾的 `and others` 表示名单省略。无作者时仍报告缺项，著者年模式会标出“佚名”或“Anon”。
 - 纸本专著缺少出版地或出版者时，显示方括号标记并报告缺项。在线资源允许省略这两项。图书支持 `translator`，会议论文支持 `editor`。同一会议录的多篇论文可[复用共享字段](examples/conference.bib)，程序保留全部输入条目，包括会议录本身。
+- [书中章节示例](examples/chapters.bib)与 [CSL 版本](examples/chapters.json)采用同一份[核对文本](examples/chapters.txt)。章节用 title 记录章名，用 booktitle 或 container-title 记录书名，母书作者用 bookauthor 或 container-author，缺省时用 editor。章名与书名须分开，不能从传统 inbook 的单一书名和章节号推测章名。
 - 顺序编码按输入先后编号，调用者应先按正文引用顺序排列。著者年模式按中文、西文分组，组内按作者、年份、题名、输入序号排序。同一显示作者同年用 a、b 等区分。显式 `language` 或 `langid` 优先，否则根据题名及首位作者是否含汉字推断。JS 用 ICU 拼音排序，多音字可在同组统一提供 `sortkey`。其他后端默认按 UTF-16 码元排序。
 - BibTeX 支持前置 `@string`、`#`、嵌套分组、引号、跨行、数字、注释和常用转义。CSL 接收单个对象或数组，识别 `issued` 和 `accessed` 的首组 `date-parts`。日期建议用 YYYY、YYYY-MM 或 YYYY-MM-DD，引用日和专利公告日用完整日期。专利、网页可用独立的 year、month、day 组合日期，显式 date 优先。
 - 有 URL 的其他类型增加 /OL。仅有 DOI 时保留原类型，移除常见 DOI 前缀。若 URL 已含对应 DOI，末尾省略重复 DOI。解析链接与显式 DOI 冲突时保留两者并标记 `doi-conflict`。页码的双连字符和长横线统一为短横线。
@@ -132,7 +134,7 @@ CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diag
 
 ## 适用边界
 
-这是 2015 版的常用子集。未覆盖多卷书、完整 TeX 宏、数学排版或正文引文提取。crossref 仅支持会议论文到会议录的单层继承。重音命令和字母大小写处理限于常见拉丁字符。CSL 日期范围只取首组日期。简写姓名、姓名词缀和多音字需要人工复核。缺项不会联网补全，期刊无卷期的连续出版记录可能触发提示。mixed 与 issues 中的 DOI、网址和出版信息仅供测试。投稿前请按目标院校或期刊细则复核。
+这是 2015 版的常用子集。未覆盖多卷书、完整 TeX 宏、数学排版或正文引文提取。crossref 支持会议论文到会议录、书中章节到图书的单层继承。重音命令和字母大小写处理限于常见拉丁字符。CSL 日期范围只取首组日期。简写姓名、姓名词缀和多音字需要人工复核。缺项不会联网补全，期刊无卷期的连续出版记录可能触发提示。mixed 与 issues 中的 DOI、网址和出版信息仅供测试。投稿前请按目标院校或期刊细则复核。
 
 ## 实现与来源
 

@@ -225,11 +225,15 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
   let byline : NameList = if author == "" &&
     org != "" &&
     ty != "inproceedings" &&
-    ty != "conference" {
+    ty != "conference" &&
+    ty != "inbook" &&
+    ty != "incollection" &&
+    ty != "chapter" {
     { people: [untex(org)], more: false, }
   } else {
     bib_authors(author)
   }
+  let book_authors = bib_authors(first(fields, ["bookauthor"]))
   let editors = bib_authors(first(fields, ["editor"]))
   let translators = bib_authors(first(fields, ["translator"]))
   for k, v in fields {
@@ -270,7 +274,16 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
   if fields.get("crossref") is Some(target) {
     r.links.push((r.lib.entries.length(), target))
   }
-  r.lib.add(ty, r.key, source, byline, editors, translators, fields)
+  r.lib.add(
+    ty,
+    r.key,
+    source,
+    byline,
+    editors,
+    book_authors,
+    translators,
+    fields,
+  )
 }
 
 ///|
@@ -319,8 +332,7 @@ pub fn parse_bibtex(text : String) -> Library {
 }
 
 ///|
-/// Only papers can point to a proceedings volume. This single-level rule
-/// avoids recursion and never transfers a volume's DOI or page range to a paper.
+/// One level, with type-checked edges. Never inherit a parent DOI or page range.
 fn Reader::resolve_links(r : Reader) -> Unit {
   let entries = r.lib.entries
   let index : Map[String, Int32] = Map([])
@@ -338,8 +350,8 @@ fn Reader::resolve_links(r : Reader) -> Unit {
         "crossref '\{target}' " + reason,
       )
     }
-    if paper.kind != Conference {
-      warn("仅支持会议论文引用会议录")
+    if paper.kind != Conference && paper.kind != Chapter {
+      warn("仅支持会议论文到会议录、书中章节到图书的引用")
       continue
     }
     guard index.get(target) is Some(parent) && target != "" else {
@@ -351,7 +363,11 @@ fn Reader::resolve_links(r : Reader) -> Unit {
       continue
     }
     let book = entries[parent]
-    if book.kind != Proceedings {
+    if paper.kind == Chapter && book.kind != Book {
+      warn("章节目标类型应为 book")
+      continue
+    }
+    if paper.kind == Conference && book.kind != Proceedings {
       warn("目标类型应为 proceedings")
       continue
     }
@@ -367,8 +383,20 @@ fn Reader::resolve_links(r : Reader) -> Unit {
       paper.fields["date"] = book.field("date")
       paper.fields["year"] = book.field("year")
     }
-    if paper.editors.people.is_empty() {
-      entries[i] = { ..paper, editors: book.editors, }
+    if paper.kind == Chapter && paper.field("edition") == "" {
+      paper.fields["edition"] = book.field("edition")
+    }
+    if paper.editors.people.is_empty() &&
+      paper.container_authors.people.is_empty() {
+      if paper.kind == Chapter {
+        let authors : NameList = {
+          people: book.authors,
+          more: book.more_authors,
+        }
+        entries[i] = { ..paper, container_authors: authors, }
+      } else {
+        entries[i] = { ..paper, editors: book.editors, }
+      }
     }
   }
 }

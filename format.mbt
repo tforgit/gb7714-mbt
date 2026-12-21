@@ -33,7 +33,8 @@ fn author_line(e : Entry, numeric : Bool) -> String {
 fn imprint(e : Entry) -> String {
   let mut place = e.field("place")
   let mut press = e.field("publisher")
-  if e.kind is (Book | Thesis | Conference | Standard | Report | Proceedings) &&
+  if e.kind
+    is (Book | Chapter | Thesis | Conference | Standard | Report | Proceedings) &&
     e.field("url") == "" {
     if place == "" {
       place = if chinese(e) { "[出版地不详]" } else { "[S.l.]" }
@@ -69,7 +70,7 @@ fn sentence(s : String) -> String {
 fn mark(e : Entry) -> String {
   let tag = match e.kind {
     Journal => "J"
-    Book => "M"
+    Book | Chapter => "M"
     Conference | Proceedings => "C"
     Thesis => "D"
     Patent => "P"
@@ -138,6 +139,19 @@ fn edition(e : Entry) -> String {
 }
 
 ///|
+fn translator_credit(e : Entry) -> String {
+  let names = names_text(e.translators.people, e.translators.more, chinese(e))
+  if names == "" {
+    return ""
+  }
+  if chinese(e) {
+    names + ", 译"
+  } else {
+    "Translated by " + names
+  }
+}
+
+///|
 fn render_entry(
   e : Entry,
   creator : String,
@@ -149,9 +163,18 @@ fn render_entry(
     title = join_parts(title, ": ", e.field("number"))
   }
   title += mark(e)
-  if e.kind == Conference {
-    let editors = names_text(e.editors.people, e.editors.more, chinese(e))
-    let container = join_parts(sentence(editors), " ", e.field("container"))
+  if e.kind == Conference || e.kind == Chapter {
+    let credit = translator_credit(e)
+    if credit != "" {
+      title = sentence(title) + " " + credit
+    }
+    let lead = if e.kind == Chapter && !e.container_authors.people.is_empty() {
+      e.container_authors
+    } else {
+      e.editors
+    }
+    let names = names_text(lead.people, lead.more, chinese(e))
+    let container = join_parts(sentence(names), " ", e.field("container"))
     title = join_parts(title, "//", container)
   }
   let head = if numeric {
@@ -161,15 +184,12 @@ fn render_entry(
   }
   let mut body = join_parts(sentence(head), " ", title)
   if e.kind == Book {
-    let names = names_text(e.translators.people, e.translators.more, chinese(e))
-    if names != "" {
-      let credit = if chinese(e) {
-        names + ", 译"
-      } else {
-        "Translated by " + names
-      }
+    let credit = translator_credit(e)
+    if credit != "" {
       body = sentence(body) + " " + credit
     }
+  }
+  if e.kind is (Book | Chapter) {
     let ed = edition(e)
     if ed != "" {
       body = sentence(body) + " " + ed

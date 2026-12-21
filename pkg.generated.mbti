@@ -28,6 +28,7 @@ pub struct Entry {
   authors : Array[String]
   more_authors : Bool
   editors : NameList
+  container_authors : NameList
   translators : NameList
   fields : Map[String, String]
 }
@@ -43,6 +44,7 @@ pub(all) enum Format {
 pub(all) enum Kind {
   Journal
   Book
+  Chapter
   Conference
   Proceedings
   Thesis

@@ -121,6 +121,7 @@ pub fn parse_csl(text : String) -> Library {
       source,
       contributors("author"),
       contributors("editor"),
+      contributors("container-author"),
       contributors("translator"),
       fields,
     )

@@ -26,4 +26,10 @@
 
 [示例输入](../examples/conference.bib) 中两篇论文共用同一本会议录。参考 [BibTeX 文档第 3 页](https://mirrors.ibiblio.org/pub/mirrors/CTAN/bibliography/bibtex/contrib/doc/btxdoc.pdf#page=3) 的 crossref 约定，解析器先保存论文序号与引用键。读完全部条目后才建索引并继承，故父条目可在子条目前后。没有 crossref 的文件省去索引分配。
 
-仅从 proceedings 向 inproceedings 或 conference 传递会议录名（优先 booktitle，回退 title）、编者、出版日期、出版地和出版者。子项中已有的值优先。论文作者、页码、URL 和 DOI 各自独立，避免误用整本会议录的标识。索引将重复键标为歧义，不随意选取一条。单层引用不递归，找不到、重名或不匹配时报告 crossref。参考文献表按输入保留父条目，见[期望输出](../examples/conference.txt)。
+会议论文从 proceedings 向 inproceedings 或 conference 传递会议录名（优先 booktitle，回退 title）、编者、出版日期、出版地和出版者。子项中已有的值优先。论文作者、页码、URL 和 DOI 各自独立，避免误用整本会议录的标识。索引将重复键标为歧义，不随意选取一条。单层引用不递归，找不到、重名或不匹配时报告 crossref。参考文献表按输入保留父条目，见[期望输出](../examples/conference.txt)。
+
+## 章节与母书的归属
+
+参照 [GB/T 7714—2015 第 4.2 节](https://www.gzhs.edu.cn/__local/3/E9/1F/315AF23DF4096B8B83BF1536251_381D5654_B47BB.pdf#page=8)，章节作者与章名位于 // 前，母书作者或编者、书名、版次和出版信息位于其后。章节译者紧随章名及类型标志。序号和著者年排序均使用章节的责任者。
+
+章节通过 crossref 关联 book 时可补齐书名、版次、出版地、出版者、日期与母书责任者。已填的章节字段优先，章节作者、页码、URL、引用日期和 DOI 始终独立。对照 [chapter_test.mbt](../chapter_test.mbt) 可复查父条目在后、子条目覆盖、错误目标与双格式映射。

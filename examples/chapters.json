@@ -1,0 +1,19 @@
+[
+  {
+    "id": "zhou", "type": "chapter",
+    "author": [{"family":"周","given":"南"}], "title": "文献去重",
+    "container-title": "数字图书馆", "editor": [{"family":"李","given":"林"}],
+    "edition": 2, "publisher-place": "北京", "publisher": "书局",
+    "issued": {"date-parts":[[2024]]}, "page": "11–23"
+  },
+  {
+    "id": "river", "type": "chapter",
+    "author": [{"family":"Ray","given":"Jane"}], "title": "River records",
+    "container-title": "Field studies",
+    "container-author": [{"family":"Fox","given":"Chris"}],
+    "edition": 3, "publisher-place": "York", "publisher": "Lab Press",
+    "issued": {"date-parts":[[2021]]}, "page": "70-85",
+    "URL": "https://example.org/river", "accessed": {"date-parts":[[2025,1,8]]},
+    "DOI": "10.5555/demo.river"
+  }
+]
