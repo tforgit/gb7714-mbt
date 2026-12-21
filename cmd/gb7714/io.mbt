@@ -21,12 +21,12 @@ extern "js" fn write_file(
   #|   const tmp = path + '.gb7714-' + process.pid;
   #|   let fd;
   #|   try {
-  #|     const dest = fs.lstatSync(path, {throwIfNoEntry:false});
+  #|     const dest = fs.lstatSync(path, {throwIfNoEntry:false, bigint:true});
   #|     if (dest) {
   #|       if (!dest.isFile()) return '需要普通文件路径';
   #|
   #|       for (const input of inputs) {
-  #|         const original = input === '-' ? fs.fstatSync(0) : fs.statSync(input);
+  #|         const original = input === '-' ? fs.fstatSync(0, {bigint:true}) : fs.statSync(input, {bigint:true});
   #|         if (dest.dev === original.dev && dest.ino === original.ino) return '输入与输出是同一文件';
   #|       }
   #|     }
@@ -48,3 +48,14 @@ extern "js" fn stderr(text : String) -> Unit =
 /// Let Node drain pipes before exiting, even for a long diagnostic report.
 extern "js" fn set_status(code : Int32) -> Unit =
   #| (code) => { process.exitCode = code; }
+
+///|
+/// Match all explicitly read files in the root's path convention. Keep the
+/// original CLI paths for write protection. No inferred file is opened.
+extern "js" fn aux_name(root : String, file : String) -> String =
+  #| function(root, file) {
+  #|   if (file === '-') return file;
+  #|   const path = process.getBuiltinModule('path');
+  #|   const id = path.isAbsolute(root) ? path.resolve(file) : path.relative(process.cwd(), file);
+  #|   return id.split(path.sep).join('/');
+  #| }

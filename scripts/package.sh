@@ -14,6 +14,7 @@ if [ -n "$(git ls-files --others --exclude-standard)" ]; then
   echo "Untracked files found. Review before packaging." >&2
   exit 1
 fi
+node scripts/check-paths.mjs
 sh scripts/check.sh
 root="$PWD"
 version=$(node _build/js/release/build/cmd/gb7714/gb7714.js --version | cut -d " " -f 2)

@@ -243,7 +243,7 @@ fn run(args : Array[String]) -> Int32 {
       }
       return 1
     }
-    aux.push({ name: file, text: contents[0], })
+    aux.push({ name: aux_name(aux_files[0], file), text: contents[0], })
     inputs.push(file)
   }
   if compare {

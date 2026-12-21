@@ -94,8 +94,17 @@ try {
   const soft = join(tmp,'symlink')
   writeFileSync(source,read(bib))
   linkSync(source,hard)
-  symlinkSync(source,soft)
-  for (const target of [source,hard,soft]) run([source,'-o',target],1)
+  for (const target of [source,hard]) run([source,'-o',target],1)
+  // A standard Windows account may lack permission to create file symlinks.
+  // A directory junction still exercises the non-regular destination guard.
+  try {
+    symlinkSync(source,soft)
+  } catch (err) {
+    if (process.platform !== 'win32' || err.code !== 'EPERM') throw err
+    symlinkSync(resolve('examples'),soft,'junction')
+    console.log('Windows EPERM · junction checked instead of file symlink')
+  }
+  run([source,'-o',soft],1)
   assert.equal(read(source),read(bib))
   const paired = run(['examples/verified.bib','examples/verified.json','--check','--report-json'],3)
   const merged = JSON.parse(paired.stderr)
@@ -260,6 +269,11 @@ try {
   assert.equal(run([...books,...aux,'--standard','2025','--strict']).stdout,current.stdout)
   assert.equal(run([...books,...aux,'--compare','--format','json']).stdout,
     run([...books,'--order',manifest,'--compare','--format','json']).stdout)
+  for (const [main,child] of [
+    [aux[1],resolve(aux[3])], [resolve(aux[1]),aux[3]]
+  ]) {
+    assert.equal(run([...books,'--aux',main,'--aux',child,'--strict']).stdout,ordered)
+  }
   const auxMissing = run([...books,...aux.slice(0,2),'--report-json','-o',dest],1)
   const error = JSON.parse(auxMissing.stderr)[0]
   assert.equal(error.code,'aux-missing')
@@ -268,6 +282,13 @@ try {
   const auxInput = '\\citation{river,paper-b,river,zhou}\n'
   assert.equal(run([...books,'--aux','-'],0,auxInput).stdout,ordered)
   const auxFile = join(tmp,'论文.aux')
+  writeFileSync(auxFile,auxInput)
+  const parent = join(tmp,'论文 主文件.aux')
+  writeFileSync(parent,'\uFEFF\\relax\r\n\\@input{论文.aux}\r\n')
+  writeFileSync(auxFile,auxInput.replaceAll('\n','\r\n'))
+  const cross = run([...books,'--aux',parent,'--aux',auxFile,'--strict','-o',dest])
+  assert.equal(cross.stdout,'')
+  assert.equal(read(dest),ordered)
   writeFileSync(auxFile,auxInput)
   const auxAlias = join(tmp,'aux-hl')
   linkSync(auxFile,auxAlias)

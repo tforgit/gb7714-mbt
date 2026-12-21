@@ -77,7 +77,7 @@ moon test
 sh scripts/check.sh
 ```
 
-完整回归脚本会自动识别已有的项目专用工具链。若希望直接在本机复用该工具链，请先在同一终端运行 `export MOON_HOME="$PWD/.tools/moon"` 及 `export PATH="$MOON_HOME/bin:$PATH"`。Windows 可在 Git Bash 中运行脚本。测试数据与结果见 [测试报告](TESTS.md)，验收演示见 [演示指南](docs/demo.md)。
+完整回归脚本会自动识别已有的项目专用工具链。若希望直接在本机复用该工具链，请先在同一终端运行 `export MOON_HOME="$PWD/.tools/moon"` 及 `export PATH="$MOON_HOME/bin:$PATH"`。Windows 可在 Git Bash 中运行脚本。[跨平台验证](.github/workflows/verify.yml)分别在 Linux、Windows 和 macOS 从源码构建。测试数据与结果见 [测试报告](TESTS.md)，验收演示见 [演示指南](docs/demo.md)。
 
 ## 命令行
 
