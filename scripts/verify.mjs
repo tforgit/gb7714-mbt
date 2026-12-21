@@ -211,6 +211,22 @@ try {
   assert.equal(ordered25.stdout,'')
   const rows25 = read('examples/gb2025-numeric.txt').split('\n')
   assert.equal(read(dest),rows25[2].replace('[3]','[1]')+'\n'+rows25[1]+'\n')
+  const unchanged = read(dest)
+  for (const [input,status,code] of [
+    ['{"type":"book","id":"x","title":"X","DOI":"10.5/a","doi":"10.5/b"}',1,'invalid-record'],
+    ['{"type":"book","id":"x","title":"X","issued":{"dates":[[2000]]}}',3,'invalid-date'],
+    ['{"type":"book","id":"x","title":"X","DOI":"https://doi.org/10.5555/a%0Ab"}',3,'invalid-doi']
+  ]) {
+    const bad = run(['-','--input','csl','--standard','2025','--strict','--report-json','-o',dest],status,input)
+    assert.equal(JSON.parse(bad.stderr)[0].code,code)
+    assert.equal(read(dest),unchanged)
+  }
+  const repeated = run(['examples/verified.json','-','--input','bibtex','--standard','2025','--check','--report-json'],3,
+    '@book{other,title={A},url={https://doi.org/10.1093%2Fmind%2FLIX.236.433}}')
+  const duplicate = JSON.parse(repeated.stderr)
+  assert.equal(duplicate.length,1)
+  assert.equal(duplicate[0].code,'duplicate-doi')
+  assert.match(duplicate[0].message,/verified\.json:item 1/)
   console.log('CLI OK · '+checks+' runs · 20 legacy + 12 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})

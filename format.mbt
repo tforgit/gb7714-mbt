@@ -282,9 +282,7 @@ fn render_entry(
   if url != "" {
     body = sentence(body) + " " + url
   }
-  if doi != "" &&
-    !doi_in_url(doi, url) &&
-    !(modern && embeds_pid(url, "DOI:" + doi)) {
+  if doi != "" && !doi_in_url(doi, url) {
     body = sentence(body) + " DOI:" + doi
   }
   sentence(if modern { append_pids(body, e) } else { body })

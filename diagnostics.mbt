@@ -77,7 +77,9 @@ fn Library::check(lib : Library) -> Unit {
       }
     }
     index(keys, e.key, "duplicate-key")
-    index(dois, e.field("doi").to_lower(), "duplicate-doi")
+    if e.field("doi") != "" && plausible_doi(e.field("doi")) {
+      index(dois, e.field("doi").to_lower(), "duplicate-doi")
+    }
     let title = e.field("title").to_lower()
     let year = e.field("year")
     if title != "" && year != "" {

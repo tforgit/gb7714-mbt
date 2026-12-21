@@ -149,57 +149,6 @@ fn year_of(date : String) -> String {
 }
 
 ///|
-/// A resolver query controls navigation and is not part of the DOI.
-fn resolver_id(s : String) -> String {
-  if s == "" {
-    return ""
-  }
-  let lower = s.to_lower()
-  for
-    prefix in [
-      "https://doi.org/", "http://doi.org/", "http://dx.doi.org/", "https://dx.doi.org/",
-    ] {
-    if lower.has_prefix(prefix) {
-      let path = s[prefix.length():].split("?").next().unwrap_or("")
-      return path.split("#").next().unwrap_or("").trim().to_owned()
-    }
-  }
-  ""
-}
-
-///|
-fn doi_id(s : String) -> String {
-  let value = if s.to_lower().has_prefix("doi:") {
-    s[4:].trim().to_owned()
-  } else {
-    s
-  }
-  let resolved = resolver_id(value)
-  if resolved != "" {
-    resolved
-  } else {
-    value
-  }
-}
-
-///|
-fn doi_in_url(doi : String, url : String) -> Bool {
-  let id = doi.to_lower()
-  let resolved = resolver_id(url)
-  if resolved != "" {
-    return resolved.to_lower() == id
-  }
-  // Publisher links can carry a complete DOI followed by /full or a query.
-  if url.to_lower().split_once("/" + id) is Some((_, rest)) {
-    return rest == "" ||
-      rest.has_prefix("/") ||
-      rest.has_prefix("?") ||
-      rest.has_prefix("#")
-  }
-  false
-}
-
-///|
 /// Keep the aliases at the input boundary. "number" means issue only for journals.
 fn Library::add(
   self : Library,
@@ -256,9 +205,17 @@ fn Library::add(
   }
   let year = year_of(date)
   let url = first(f, ["url"])
-  let supplied = doi_id(first(f, ["doi"]))
+  let raw_doi = first(f, ["doi"])
+  let supplied = doi_id(raw_doi)
   let resolved = resolver_id(url)
   let doi = if supplied == "" { resolved } else { supplied }
+  if (raw_doi != "" && !plausible_doi(supplied)) ||
+    (resolved != "" && !plausible_doi(resolved)) ||
+    (resolved == "" && resolver_prefix(url) != "") {
+    self.warn(
+      source, key, "invalid-doi", "请核对 DOI 前缀、后缀及链接编码",
+    )
+  }
   if supplied != "" &&
     resolved != "" &&
     supplied.to_lower() != resolved.to_lower() {

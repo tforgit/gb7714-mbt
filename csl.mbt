@@ -18,24 +18,52 @@ fn prop(obj : Json, key : String) -> String {
 }
 
 ///|
-fn csl_date(obj : Json, warn : (String) -> Unit) -> String {
+fn date_part(part : Json) -> String {
+  guard part is Array(parts) && !parts.is_empty() && parts.length() <= 3 else {
+    return ""
+  }
+  let out : Array[String] = []
+  for i, x in parts {
+    if !(x is Number(_, ..) || x is String(_)) {
+      return ""
+    }
+    let s = scalar(x)
+    if s == "" {
+      return ""
+    }
+    out.push(if i > 0 && s.length() == 1 { "0" + s } else { s })
+  }
+  out.join("-")
+}
+
+///|
+fn csl_date(
+  obj : Json,
+  warn : (String) -> Unit,
+  end_date : (String) -> Unit,
+) -> String {
   if obj is Object(o) && o.get("date-parts") is Some(value) {
-    guard value is Array([Array(parts), ..]) &&
-      !parts.is_empty() &&
-      parts.length() <= 3 else {
+    guard value is Array(dates) && !dates.is_empty() && dates.length() <= 2 else {
+      warn("date-parts 需要一组日期或两组起止日期")
+      return ""
+    }
+    let start = date_part(dates[0])
+    if start == "" {
       warn("date-parts 应含年、可选月和日")
       return ""
     }
-    let out : Array[String] = []
-    for i, part in parts {
-      if !(part is Number(_, ..) || part is String(_)) || scalar(part) == "" {
-        warn("date-parts 含空值或错误类型")
-        return ""
+    if dates.length() == 2 {
+      let end = date_part(dates[1])
+      if !valid_date(end, false) {
+        warn("终止日期无效")
+      } else if year_of(start) > year_of(end) ||
+        (start.length() == end.length() && start > end) {
+        warn("终止日期早于起始日期")
+      } else {
+        end_date(end)
       }
-      let s = scalar(part)
-      out.push(if i > 0 && s.length() == 1 { "0" + s } else { s })
     }
-    return out.join("-")
+    return start
   }
   for key in ["raw", "literal"] {
     let s = prop(obj, key)
@@ -43,7 +71,34 @@ fn csl_date(obj : Json, warn : (String) -> Unit) -> String {
       return s
     }
   }
-  scalar(obj)
+  if obj is String(_) || obj is Number(_, ..) {
+    return scalar(obj)
+  }
+  warn("无法识别日期，请核对 date-parts、raw 或 literal")
+  ""
+}
+
+///|
+fn expects_text(name : String) -> Bool {
+  match name {
+    "title"
+    | "publisher"
+    | "publisher-place"
+    | "volume"
+    | "issue"
+    | "page"
+    | "container-title"
+    | "doi"
+    | "url"
+    | "cstr"
+    | "urn"
+    | "number"
+    | "edition"
+    | "version"
+    | "id"
+    | "type" => true
+    _ => false
+  }
 }
 
 ///|
@@ -96,22 +151,74 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
   }
   for i, obj in items {
     let source = prefix + "item \{i+1}"
-    guard obj is Object(data) else {
+    guard obj is Object(original) else {
       lib.warn(source, "", "invalid-record", "条目必须是对象")
       continue
     }
-    let key = prop(obj, "id")
+    // Canonicalize once, including identity, dates and name roles. A collision
+    // cannot be repaired by keeping the last key: it could change the work.
+    let data : Map[String, Json] = Map([])
+    let mut collision = false
+    for k, v in original {
+      let name = k.to_lower()
+      if data.contains(name) {
+        lib.warn(
+          source,
+          prop(obj, "id"),
+          "invalid-record",
+          "字段名忽略大小写后重复 " + name,
+        )
+        collision = true
+      }
+      data[name] = v
+    }
+    if collision {
+      continue
+    }
+    let key = if data.get("id") is Some(v) { scalar(v) } else { "" }
+    let ty = if data.get("type") is Some(v) { scalar(v) } else { "" }
     let fields : Map[String, String] = Map([])
+    let mut last_year = ""
     for k, v in data {
-      fields[k.to_lower()] = if k == "issued" ||
+      if k == "issued" ||
         k == "accessed" ||
         (
           lib.standard == Gb2025 &&
-          ["modified", "updated", "created", "event-date"].contains(k)
+          k is ("modified" | "updated" | "created" | "event-date")
         ) {
-        csl_date(v, msg => lib.warn(source, key, "invalid-date", k + " " + msg))
+        fields[k] = csl_date(
+          v,
+          msg => lib.warn(source, key, "invalid-date", k + " " + msg),
+          end => {
+            if k == "issued" &&
+              lib.standard == Gb2025 &&
+              ty.to_lower() == "periodical" {
+              last_year = year_of(end)
+            } else {
+              lib.warn(
+                source,
+                key,
+                "date-range",
+                k + " 含日期范围，当前类型只著录起始日期",
+              )
+            }
+          },
+        )
       } else {
-        scalar(v)
+        if expects_text(k) &&
+          !(v is String(_) || v is Number(_, ..) || v is Array([String(_)])) {
+          lib.warn(source, key, "invalid-field", "请核对字段类型 " + k)
+        }
+        fields[k] = scalar(v)
+      }
+    }
+    if last_year != "" {
+      if fields.get("endyear") is Some(y) && y != last_year {
+        lib.warn(
+          source, key, "date-conflict", "endyear 与日期范围冲突，保留显式终止年",
+        )
+      } else {
+        fields["endyear"] = last_year
       }
     }
     let mode = name_mode(lib.standard, fields)
@@ -119,7 +226,19 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
       let authors : Array[String] = []
       if data.get(role) is Some(Array(names)) {
         for a in names {
-          let name = csl_author(a, mode)
+          let name = if prop(a, "literal") == "" &&
+            prop(a, "family") == "" &&
+            prop(a, "given") != "" {
+            lib.warn(
+              source,
+              key,
+              "invalid-name",
+              role + " 缺少 family，保留 given 原文",
+            )
+            prop(a, "given")
+          } else {
+            csl_author(a, mode)
+          }
           if name != "" {
             authors.push(name)
           } else {
@@ -132,7 +251,7 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
       { people: authors, more: false, }
     }
     lib.add(
-      prop(obj, "type"),
+      ty,
       key,
       source,
       contributors("author"),
