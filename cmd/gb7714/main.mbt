@@ -4,8 +4,9 @@ const VERSION = "0.3.0"
 ///|
 fn help() -> String {
   (
-    #|gb7714 · 离线参考文献表生成器 (GB/T 7714-2015)
+    #|gb7714 · 离线参考文献表生成器 (GB/T 7714-2015 / 2025)
     #|用法  gb7714 <文件.bib|文件.json|-> [更多文件...] [选项]
+    #|  --standard 2015|2025        选择著录标准，默认 2015，影响解析、校验与输出
     #|  --input bibtex|csl          单文件指定格式，多文件中用于 - 和未知后缀
     #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
@@ -52,6 +53,8 @@ fn run(args : Array[String]) -> Int32 {
   let mut order_file = ""
   let mut output = "-"
   let mut mode = ""
+  let mut standard : @gb.StandardVersion = Gb2015
+  let mut standard_set = false
   let mut style : @gb.Style = Numeric
   let mut format : @gb.Format = Text
   let mut report = false
@@ -79,7 +82,13 @@ fn run(args : Array[String]) -> Int32 {
         check_only = true
         strict = true
       }
-      "--style" | "--format" | "--order" | "--input" | "--output" | "-o" => {
+      "--standard"
+      | "--style"
+      | "--format"
+      | "--order"
+      | "--input"
+      | "--output"
+      | "-o" => {
         if i >= args.length() ||
           args[i] == "" ||
           (args[i].has_prefix("-") && args[i] != "-") {
@@ -88,6 +97,13 @@ fn run(args : Array[String]) -> Int32 {
         let value = args[i]
         i += 1
         match (arg, value) {
+          ("--standard", "2015" | "2025") => {
+            if standard_set {
+              return usage("只能指定一个著录标准")
+            }
+            standard_set = true
+            standard = if value == "2025" { Gb2025 } else { Gb2015 }
+          }
           ("--style", "numeric") => style = Numeric
           ("--style", "author-year") => style = AuthorYear
           ("--format", "text") => format = Text
@@ -175,7 +191,7 @@ fn run(args : Array[String]) -> Int32 {
     })
   }
   let lib = if order_file == "" {
-    @gb.parse_sources(sources)
+    @gb.parse_sources(sources, standard~)
   } else {
     let manifest = read_file(order_file)
     if manifest[1] != "" {
@@ -188,7 +204,12 @@ fn run(args : Array[String]) -> Int32 {
     }
     // Protect the order file against overwrites, including hard link aliases.
     inputs.push(order_file)
-    @gb.parse_sources(sources, order=manifest[0], order_name=order_file)
+    @gb.parse_sources(
+      sources,
+      standard~,
+      order=manifest[0],
+      order_name=order_file,
+    )
   }
   let errors = lib.has_errors()
   if !json && (report || errors || strict) {

@@ -21,50 +21,54 @@ fn Library::check(lib : Library) -> Unit {
         seen[value] = "\{e.source} (\{e.key})"
       }
     }
-    let required = ["title", "year"]
-    let extra = match e.kind {
-      Journal => ["container", "pages"]
-      Chapter | Conference => ["container", "place", "publisher", "pages"]
-      Book | Thesis | Report | Proceedings => ["place", "publisher"]
-      Standard => ["number", "place", "publisher"]
-      Patent => ["number"]
-      Web => ["url"]
-      Other => []
-    }
-    required.append(extra)
-    if e.kind == Web || e.field("url") != "" {
-      required.push("accessed")
-    }
     if e.key == "" {
       warn("missing", "缺少 key/id")
     }
-    if e.authors.is_empty() {
-      warn("missing", "缺少 author")
-    }
-    for name in required {
-      if (name == "place" || name == "publisher") && e.field("url") != "" {
-        continue
+    if lib.standard == Gb2025 {
+      lib.check_2025(e)
+    } else {
+      let required = ["title", "year"]
+      let extra = match e.kind {
+        Journal => ["container", "pages"]
+        Chapter | Conference => ["container", "place", "publisher", "pages"]
+        Book | Thesis | Report | Proceedings => ["place", "publisher"]
+        Standard => ["number", "place", "publisher"]
+        Patent => ["number"]
+        Web => ["url"]
+        Other => []
       }
-      if e.field(name) == "" {
-        warn("missing", "缺少 \{name}")
+      required.append(extra)
+      if e.kind == Web || e.field("url") != "" {
+        required.push("accessed")
       }
-    }
-    if e.kind == Journal && e.field("volume") == "" && e.field("issue") == "" {
-      warn("missing", "缺少 volume 或 issue")
-    }
-    for field in ["date", "accessed"] {
-      let value = e.field(field)
-      if value != "" && !valid_date(value, field == "accessed") {
-        warn("invalid-date", "请核对 " + field + " 日期 " + value)
+      if e.authors.is_empty() {
+        warn("missing", "缺少 author")
       }
-    }
-    if e.kind == Patent && e.field("date").length() < 10 {
-      warn("incomplete-date", "专利公告日应包含年月日")
-    }
-    if e.kind == Web &&
-      e.field("date").length() > 4 &&
-      e.field("date").length() < 10 {
-      warn("incomplete-date", "网页更新日应包含年月日")
+      for name in required {
+        if (name == "place" || name == "publisher") && e.field("url") != "" {
+          continue
+        }
+        if e.field(name) == "" {
+          warn("missing", "缺少 \{name}")
+        }
+      }
+      if e.kind == Journal && e.field("volume") == "" && e.field("issue") == "" {
+        warn("missing", "缺少 volume 或 issue")
+      }
+      for field in ["date", "accessed"] {
+        let value = e.field(field)
+        if value != "" && !valid_date(value, field == "accessed") {
+          warn("invalid-date", "请核对 " + field + " 日期 " + value)
+        }
+      }
+      if e.kind == Patent && e.field("date").length() < 10 {
+        warn("incomplete-date", "专利公告日应包含年月日")
+      }
+      if e.kind == Web &&
+        e.field("date").length() > 4 &&
+        e.field("date").length() < 10 {
+        warn("incomplete-date", "网页更新日应包含年月日")
+      }
     }
     index(keys, e.key, "duplicate-key")
     index(dois, e.field("doi").to_lower(), "duplicate-doi")

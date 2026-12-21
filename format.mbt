@@ -79,7 +79,10 @@ fn mark(e : Entry) -> String {
     Web => "EB"
     Other => "Z"
   }
-  if e.kind == Web || e.field("url") != "" {
+  let medium = e.field("carrier")
+  if medium != "" {
+    "[\{tag}/\{medium}]"
+  } else if e.kind == Web || e.field("url") != "" {
     "[\{tag}/OL]"
   } else {
     "[\{tag}]"
@@ -87,11 +90,23 @@ fn mark(e : Entry) -> String {
 }
 
 ///|
-fn publication(e : Entry, numeric : Bool) -> String {
+fn publication(e : Entry, numeric : Bool, modern : Bool) -> String {
   let year = if numeric { e.field("year") } else { "" }
   let date = e.field("date")
 
   let pages = e.field("pages")
+  if modern {
+    let shown_date = if numeric || date.length() > 4 { date } else { "" }
+    match e.kind {
+      Standard | Web => return ""
+      Patent | Report => return join_parts(shown_date, ": ", pages)
+      Journal =>
+        if online_first(e) {
+          return join_parts(e.field("container"), ", ", shown_date)
+        }
+      _ => ()
+    }
+  }
   match e.kind {
     Journal => {
       let issue = e.field("issue")
@@ -157,9 +172,13 @@ fn render_entry(
   creator : String,
   numeric : Bool,
   suffix : String,
+  modern : Bool,
 ) -> String {
   let mut title = e.field("title")
-  if e.kind == Patent || e.kind == Standard || e.kind == Report {
+  let numbered_standard = modern && e.kind == Standard
+  if numbered_standard {
+    title = join_parts(e.field("number"), " ", title)
+  } else if e.kind == Patent || e.kind == Standard || e.kind == Report {
     title = join_parts(title, ": ", e.field("number"))
   }
   title += mark(e)
@@ -177,13 +196,15 @@ fn render_entry(
     let container = join_parts(sentence(names), " ", e.field("container"))
     title = join_parts(title, "//", container)
   }
-  let head = if numeric {
+  let head = if numbered_standard {
+    ""
+  } else if numeric {
     creator
   } else {
     join_parts(creator, ", ", e.field("year") + suffix)
   }
   let mut body = join_parts(sentence(head), " ", title)
-  if e.kind == Book {
+  if e.kind == Book || (modern && e.kind == Journal) {
     let credit = translator_credit(e)
     if credit != "" {
       body = sentence(body) + " " + credit
@@ -195,12 +216,24 @@ fn render_entry(
       body = sentence(body) + " " + ed
     }
   }
-  let pubinfo = publication(e, numeric)
+  let pubinfo = publication(e, numeric, modern)
   if pubinfo != "" {
     body = sentence(body) + " " + pubinfo
   }
   let accessed = e.field("accessed")
-  if accessed != "" {
+  if modern && needs_visit(e) {
+    let date = e.field("date")
+    let event = if date != "" && (numeric || date.length() > 4) {
+      "(\{date})"
+    } else {
+      ""
+    }
+    let visit = if accessed == "" { "" } else { "[\{accessed}]" }
+    let dates = join_parts(event, " ", visit)
+    if dates != "" {
+      body = sentence(body) + " " + dates
+    }
+  } else if !modern && accessed != "" {
     body += "[\{accessed}]"
   }
   let url = e.field("url")
@@ -208,10 +241,12 @@ fn render_entry(
   if url != "" {
     body = sentence(body) + " " + url
   }
-  if doi != "" && !doi_in_url(doi, url) {
+  if doi != "" &&
+    !doi_in_url(doi, url) &&
+    !(modern && embeds_pid(url, "DOI:" + doi)) {
     body = sentence(body) + " DOI:" + doi
   }
-  sentence(body)
+  sentence(if modern { append_pids(body, e) } else { body })
 }
 
 ///|
@@ -298,6 +333,7 @@ pub fn Library::render(
   style~ : Style = Numeric,
   format~ : Format = Text,
 ) -> String {
+  let modern = lib.standard == Gb2025
   let numeric = style == Numeric
   let lines : Array[String] = []
   fn output(s : String) -> Unit {
@@ -305,14 +341,27 @@ pub fn Library::render(
   }
   if numeric {
     for i, e in lib.entries {
-      output("[\{i+1}] " + render_entry(e, author_line(e, true), true, ""))
+      output(
+        "[\{i+1}] " + render_entry(e, author_line(e, true), true, "", modern),
+      )
     }
   } else {
     let totals : Map[(String, String), Int32] = Map([])
     let used : Map[(String, String), Int32] = Map([])
     let rows : Array[Row] = lib.entries.mapi((i, e) => {
-      let creator = author_line(e, false)
-      let group = (creator, e.field("year"))
+      let creator = if modern && e.kind == Standard {
+        e.field("number")
+      } else {
+        author_line(e, false)
+      }
+      let group = (
+        creator,
+        if modern && e.kind == Standard {
+          ""
+        } else {
+          e.field("year")
+        },
+      )
       let explicit = e.field("sortkey")
       let key = if explicit != "" { explicit } else { creator }
       totals[group] = totals.get_or_default(group, 0) + 1
@@ -335,7 +384,7 @@ pub fn Library::render(
         suffix = letters(n)
         used[row.group] = n + 1
       }
-      output(render_entry(row.entry, row.creator, false, suffix))
+      output(render_entry(row.entry, row.creator, false, suffix, modern))
     }
   }
   lines.join("\n")

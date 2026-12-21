@@ -1,4 +1,12 @@
 ///|
+/// Choose before parsing so contributor normalization, validation and output agree.
+#derive(Eq)
+pub(all) enum StandardVersion {
+  Gb2015
+  Gb2025
+}
+
+///|
 #derive(Eq)
 pub(all) enum Kind {
   Journal
@@ -60,6 +68,7 @@ pub struct Diagnostic {
 
 ///|
 pub struct Library {
+  standard : StandardVersion
   entries : Array[Entry]
   diagnostics : Array[Diagnostic]
 }
@@ -254,8 +263,38 @@ fn Library::add(
     "language": first(f, ["language", "langid"]),
     "sortkey": first(f, ["sortkey"]),
   }
-  let lead = if byline.people.is_empty() &&
-    kind is (Book | Report | Proceedings) {
+  if self.standard == Gb2025 {
+    for name in ["cstr", "urn"] {
+      if f.get(name) is Some(v) {
+        fields[name] = v
+      }
+    }
+    let carrier = first(f, ["carrier"]).to_upper()
+    if ["CD", "MT", "DK", "MM", "OL"].contains(carrier) {
+      fields["carrier"] = carrier
+    } else if carrier != "" {
+      self.warn(
+        source, key, "invalid-carrier", "载体应为 MT、DK、CD、OL 或 MM",
+      )
+    }
+    let subtitle = first(f, ["subtitle"])
+    if subtitle != "" && fields["title"] != "" {
+      fields["title"] = fields["title"] + ": " + subtitle
+    }
+    if kind == Patent {
+      let applicant = first(f, ["holder", "assignee"])
+      if applicant != "" {
+        fields["applicant"] = applicant
+      }
+      let number = first(f, ["application-number", "applicationnumber"])
+      if number != "" {
+        fields["number"] = number
+      }
+    }
+  }
+  let lead = if fields.get("applicant") is Some(holder) {
+    { people: [holder], more: false, }
+  } else if byline.people.is_empty() && kind is (Book | Report | Proceedings) {
     editors
   } else {
     byline

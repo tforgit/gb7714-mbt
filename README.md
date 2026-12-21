@@ -1,6 +1,6 @@
 # gb7714-mbt
 
-用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本或 Markdown。文献留在本地，运行时不联网。
+用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本或 Markdown。文献留在本地，运行时不联网。
 
 **0.3.0** 可以把多人分别导出的 .bib 和 .json 合在一起，按正文首次引用顺序生成书目。引用书中一章时，作者、章名和页码属于章节，编者、书名与版次可从母书继承。重复键会定位到具体文件，方便合作者核对。
 
@@ -78,6 +78,7 @@ sh scripts/check.sh
 | `FILE` | 一个或多个 UTF-8 文件，按 .bib 或 .json 后缀识别。标准输入 `-` 最多用一次 |
 | `--input bibtex\|csl` | 单文件时指定格式。多文件时仅用于 stdin 和未知后缀，这两者必须指定 |
 | `--order PATH` | 按引用清单选取文献。每行一个键，`-` 表示从标准输入读取清单 |
+| `--standard 2015\|2025` | 默认保持 2015 版。显式选 2025 会同时切换姓名、字段检查和著录模板 |
 | `--style numeric\|author-year` | 默认顺序编码，可切换著者-出版年 |
 | `--format text\|markdown` | 默认纯文本。Markdown 使用无序列表并转义标记 |
 | `-o PATH` / `--output PATH` | 默认 stdout。写文件时成功后替换目标普通文件，拒绝输入本身、硬链接别名和符号链接 |
@@ -131,7 +132,16 @@ fn bibliography(input : String) -> String {
 
 多来源用 `@gb.parse_sources([{name: "a.bib", kind: BibTeX, text: a}, {name: "b.json", kind: Csl, text: b}])`，其中 a、b 是解码后的字符串。已有来源数组时可调用 `@gb.parse_sources(sources, order=keys, order_name="refs.txt")`，keys 是整份清单文本。单个 CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diagnostics`，可检查 `e.field("year")`、`e.authors` 或 `d.code`。解析失败时库保留已恢复的完整条目，由调用者决定是否展示。典型 API 与精确类型见 [接口文件](pkg.generated.mbti) 和 [黑盒测试](format_test.mbt)。
 
-## 著录规则和数据约定
+## 切换著录标准
+
+```sh
+moon run cmd/gb7714 -- examples/verified.bib --standard 2015 --strict
+moon run cmd/gb7714 -- examples/verified.bib --standard 2025 --strict
+```
+
+比较第一位作者的姓氏大小写。库调用在解析时传入 `standard=Gb2025`，例如 `@gb.parse_csl(text, standard=Gb2025)`。未指定时全部入口采用 `Gb2015`。切换标准需重新解析原始文献，避免姓名缩写造成不可逆的信息损失。版本与顺序编码或著者年体制分别设置。
+
+## 2015 版著录规则和数据约定
 
 本项目针对 [GB/T 7714—2015](https://gs.bigc.edu.cn/docs/2026-09/feee1577fd53415493b33c19fbd58a99.pdf) 第 4、8、9、10 章的常用中英文情形。著录采用以下映射，未识别类型标为 `[Z]` 并提示。
 

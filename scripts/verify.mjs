@@ -158,6 +158,23 @@ try {
   const inherited = run(['-','--input','bibtex','examples/chapters.json','--order',manifest,'--strict','--report-json','-o',dest],3,fromParent)
   assert.equal(JSON.parse(inherited.stderr)[0].code,'undefined-macro')
   assert.equal(read(dest),expectedMerged)
+  assert.match(run(['--help']).stdout,/--standard 2015\|2025/)
+  for (const args of [['--standard'],['--standard','2024'],['--standard','2015','--standard','2025']]) {
+    run([bib,...args],2)
+  }
+  for (const [file,style] of [[bib,'numeric'],[csl,'author-year']]) {
+    assert.equal(run([file,'--standard','2015','--style',style,'--strict']).stdout,read('examples/'+style+'.txt'))
+  }
+  const std = '@standard{s,number={TEST 42},title={Offline exchange}}'
+  assert.equal(run(['-','--input','bibtex','--standard','2025','--strict'],0,std).stdout,'[1] TEST 42 Offline exchange[S].\n')
+  run(['-','--input','bibtex','--standard','2015','--strict'],3,std)
+  const journal = '{"type":"article-journal","id":"a","title":"Review","URL":"https://example.org","issued":{"date-parts":[[2025,2,27]]},"container-title":"News","author":[{"family":"Doe","given":"Jane"}]}'
+  assert.equal(run(['-','--input','csl','--standard','2025','--strict'],0,journal).stdout,'[1] Doe J. Review[J/OL]. News, 2025-02-27. https://example.org.\n')
+  const badVisits = run(['-','--standard','2025','--input','bibtex','--strict','--report-json','-o',dest],3,'@online{w,title={Site},url={https://example.org/}}')
+  assert.equal(JSON.parse(badVisits.stderr)[0].message,'缺少 accessed')
+  assert.equal(read(dest),expectedMerged)
+  const current = run([...books,'--standard','2025','--order',manifest,'--strict'])
+  assert.equal(current.stdout,ordered.replace('RAY J','Ray J').replace('FOX C','Fox C').replace('FOX A','Fox A').replace('LEE S','Lee S').replace('[2025-01-08]',''))
   console.log('CLI OK · '+checks+' runs · 20 paired references, including chapters × 2 formats of input × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})

@@ -20,10 +20,11 @@ pub(all) struct Source {
 /// inheritance first, then restrict validation and suffixes to the selected set.
 pub fn parse_sources(
   sources : Array[Source],
+  standard~ : StandardVersion = Gb2015,
   order? : String,
   order_name~ : String = "order",
 ) -> Library {
-  let lib : Library = { entries: [], diagnostics: [], }
+  let lib : Library = { standard, entries: [], diagnostics: [], }
   if sources.is_empty() {
     lib.warn("input", "", "invalid-record", "需要至少一个文献来源")
     return lib

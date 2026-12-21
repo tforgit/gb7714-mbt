@@ -18,7 +18,11 @@ fn Library::select_order(
       first[e.key] = i
     }
   }
-  let selected : Library = { entries: [], diagnostics: [], }
+  let selected : Library = {
+    standard: lib.standard,
+    entries: [],
+    diagnostics: [],
+  }
   let seen : Map[String, Bool] = Map([])
   let lines = text
     .trim_start(chars="\uFEFF")

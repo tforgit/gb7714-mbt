@@ -6,11 +6,11 @@ import {
 }
 
 // Values
-pub fn parse_bibtex(String) -> Library
+pub fn parse_bibtex(String, standard? : StandardVersion) -> Library
 
-pub fn parse_csl(String) -> Library
+pub fn parse_csl(String, standard? : StandardVersion) -> Library
 
-pub fn parse_sources(Array[Source], order? : String, order_name? : String) -> Library
+pub fn parse_sources(Array[Source], standard? : StandardVersion, order? : String, order_name? : String) -> Library
 
 // Errors
 
@@ -65,6 +65,7 @@ pub(all) enum Kind {
 }
 
 pub struct Library {
+  standard : StandardVersion
   entries : Array[Entry]
   diagnostics : Array[Diagnostic]
 }
@@ -80,6 +81,12 @@ pub(all) struct Source {
   name : String
   kind : InputKind
   text : String
+}
+
+#derive(Eq)
+pub(all) enum StandardVersion {
+  Gb2015
+  Gb2025
 }
 
 #derive(Eq)

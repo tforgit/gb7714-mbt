@@ -47,7 +47,7 @@ fn csl_date(obj : Json, warn : (String) -> Unit) -> String {
 }
 
 ///|
-fn csl_author(a : Json) -> String {
+fn csl_author(a : Json, mode : NameMode) -> String {
   let literal = prop(a, "literal")
   if literal != "" {
     return literal
@@ -58,12 +58,15 @@ fn csl_author(a : Json) -> String {
   let family = compact(
     prop(a, "non-dropping-particle") + " " + prop(a, "family"),
   )
-  compact(personal(family, prop(a, "given")) + " " + prop(a, "suffix"))
+  compact(personal(family, prop(a, "given"), mode) + " " + prop(a, "suffix"))
 }
 
 ///|
-pub fn parse_csl(text : String) -> Library {
-  parse_sources([{ name: "", kind: Csl, text, }])
+pub fn parse_csl(
+  text : String,
+  standard~ : StandardVersion = Gb2015,
+) -> Library {
+  parse_sources([{ name: "", kind: Csl, text, }], standard~)
 }
 
 ///|
@@ -106,11 +109,12 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
         scalar(v)
       }
     }
+    let mode = name_mode(lib.standard, fields)
     fn contributors(role : String) -> NameList {
       let authors : Array[String] = []
       if data.get(role) is Some(Array(names)) {
         for a in names {
-          let name = csl_author(a)
+          let name = csl_author(a, mode)
           if name != "" {
             authors.push(name)
           } else {

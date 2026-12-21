@@ -83,11 +83,70 @@ fn untex(raw : String) -> String {
 }
 
 ///|
-fn personal(family : String, given : String) -> String {
+#derive(Eq)
+priv enum NameMode {
+  Legacy
+  Western
+  Pinyin
+}
+
+///|
+/// A romanized name cannot reliably be classified from its spelling.
+fn name_mode(
+  standard : StandardVersion,
+  fields : Map[String, String],
+) -> NameMode {
+  if standard == Gb2015 {
+    return Legacy
+  }
+  let lang = first(fields, ["language", "langid"]).to_lower()
+  if first(fields, ["nameformat"]).to_lower() == "pinyin" ||
+    lang.has_prefix("zh-latn") {
+    Pinyin
+  } else {
+    Western
+  }
+}
+
+///|
+/// Keep mixed case (McDonald). Only restore lower-case letters for all-caps input.
+fn family_2025(s : String) -> String {
+  let out = StringBuilder()
+  let caps = upper_name(s) == s
+  let mut start = true
+  for c in s {
+    if start {
+      out.write_string(upper_name(c.to_string()))
+    } else if caps {
+      if (c >= 'À' && c <= 'Ö') || (c >= 'Ø' && c <= 'Þ') {
+        out.write_char((c.to_int() + 32).unsafe_to_char())
+      } else if c == 'Ÿ' {
+        out.write_char('ÿ')
+      } else {
+        out.write_char(c.to_ascii_lowercase())
+      }
+    } else {
+      out.write_char(c)
+    }
+    start = c == '-' || c == ' ' || c.to_int() == 39 || c == '’'
+  }
+  out.to_string()
+}
+
+///|
+fn personal(family : String, given : String, mode : NameMode) -> String {
   if han(family) || han(given) {
     return family + given
   }
-  let words = [upper_name(family)]
+  let surname = if mode == Legacy {
+    upper_name(family)
+  } else {
+    family_2025(family)
+  }
+  if mode == Pinyin {
+    return compact(surname + " " + given)
+  }
+  let words = [surname]
   for
     part in given
     .replace_all(old=".-", new="-")
@@ -108,7 +167,7 @@ fn personal(family : String, given : String) -> String {
 }
 
 ///|
-fn bib_name(raw : String) -> String {
+fn bib_name(raw : String, mode : NameMode) -> String {
   let s = untex(raw)
   if raw.has_prefix("{") && raw.has_suffix("}") {
     return s
@@ -116,7 +175,7 @@ fn bib_name(raw : String) -> String {
   let parts = s.split(",").map(x => x.trim().to_owned()).collect()
   if parts.length() >= 2 {
     let suffix = if parts.length() == 3 { " " + parts[1] } else { "" }
-    return personal(parts[0], parts[parts.length() - 1]) + suffix
+    return personal(parts[0], parts[parts.length() - 1], mode) + suffix
   }
   if han(s) {
     return s.replace_all(old=" ", new="")
@@ -124,7 +183,7 @@ fn bib_name(raw : String) -> String {
 
   // A protected multi-word surname remains one unit after the given names.
   if raw.has_suffix("}") && raw.rev_split_once(" {") is Some((prefix, rest)) {
-    return personal(untex(rest.to_owned()), untex(prefix.to_owned()))
+    return personal(untex(rest.to_owned()), untex(prefix.to_owned()), mode)
   }
   let words = s.split(" ").map(x => x.to_owned()).collect()
   let mut i = words.length() - 1
@@ -139,12 +198,12 @@ fn bib_name(raw : String) -> String {
     }
     i -= 1
   }
-  personal(words[i:].to_owned().join(" "), words[:i].to_owned().join(" "))
+  personal(words[i:].to_owned().join(" "), words[:i].to_owned().join(" "), mode)
 }
 
 ///|
 /// The delimiter is a word outside protected groups, e.g. {Research and Design}.
-fn bib_authors(raw : String) -> NameList {
+fn bib_authors(raw : String, mode : NameMode) -> NameList {
   if raw == "" {
     return { people: [], more: false, }
   }
@@ -155,7 +214,7 @@ fn bib_authors(raw : String) -> NameList {
   for word in compact(raw).split(" ") {
     if depth == 0 && word.to_lower() == "and" {
       if !buf.is_empty() {
-        names.push(bib_name(buf.to_string()))
+        names.push(bib_name(buf.to_string(), mode))
       }
       buf.reset()
     } else {
@@ -179,7 +238,7 @@ fn bib_authors(raw : String) -> NameList {
   let tail = buf.to_string()
   let more = !names.is_empty() && tail.to_lower() == "others"
   if tail != "" && !more {
-    names.push(bib_name(tail))
+    names.push(bib_name(tail, mode))
   }
   { people: names.filter(s => s != ""), more, }
 }

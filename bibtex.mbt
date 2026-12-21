@@ -221,6 +221,7 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
     fields[field] = v
   }
   r.step()
+  let mode = name_mode(r.lib.standard, fields)
   let author = first(fields, ["author"])
   let org = first(fields, ["holder", "organization", "institution"])
   let byline : NameList = if author == "" &&
@@ -232,11 +233,11 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
     ty != "chapter" {
     { people: [untex(org)], more: false, }
   } else {
-    bib_authors(author)
+    bib_authors(author, mode)
   }
-  let book_authors = bib_authors(first(fields, ["bookauthor"]))
-  let editors = bib_authors(first(fields, ["editor"]))
-  let translators = bib_authors(first(fields, ["translator"]))
+  let book_authors = bib_authors(first(fields, ["bookauthor"]), mode)
+  let editors = bib_authors(first(fields, ["editor"]), mode)
+  let translators = bib_authors(first(fields, ["translator"]), mode)
   for k, v in fields {
     fields[k] = if k == "url" || k == "doi" {
       let value = compact(v)
@@ -253,7 +254,13 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
       untex(v)
     }
   }
-  if (ty == "patent" || ty == "misc" || ty == "online" || ty == "electronic") &&
+  if (
+      r.lib.standard == Gb2025 ||
+      ty == "patent" ||
+      ty == "misc" ||
+      ty == "online" ||
+      ty == "electronic"
+    ) &&
     first(fields, ["date", "issued"]) == "" &&
     fields.get("year") is Some(y) &&
     y.length() == 4 &&
@@ -289,8 +296,11 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
 
 ///|
 /// Parse complete records, retaining diagnostics for rejected ones.
-pub fn parse_bibtex(text : String) -> Library {
-  parse_sources([{ name: "", kind: BibTeX, text, }])
+pub fn parse_bibtex(
+  text : String,
+  standard~ : StandardVersion = Gb2015,
+) -> Library {
+  parse_sources([{ name: "", kind: BibTeX, text, }], standard~)
 }
 
 ///|
