@@ -2,7 +2,9 @@
 
 用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本或 Markdown。文献留在本地，运行时不联网。
 
-## 30 秒复核两篇论文
+**0.3.0** 可以把多人分别导出的 .bib 和 .json 合在一起，按正文首次引用顺序生成书目。引用书中一章时，作者、章名和页码属于章节，编者、书名与版次可从母书继承。重复键会定位到具体文件，方便合作者核对。
+
+## 30 秒复核两篇论文和一份引用清单
 
 源码用户需准备 [MoonBit](https://www.moonbitlang.com/download) 和带完整 ICU 的 [Node.js](https://nodejs.org/en/download) 22.3+，建议 24 或更高。无需 npm 安装。在已克隆的仓库或作品包根目录执行
 
@@ -10,7 +12,7 @@
 sh scripts/demo.sh
 ```
 
-演示会逐字核对四组输出，打印两种体制下的参考文献。任意一处差异都会让脚本失败。[原始书目、出版方链接及手写期望](docs/sources.md) 可供独立复核。发布包内已有编译结果时，演示仅使用 Node.js 和常用 Shell 工具。
+演示先逐字核对两篇真实论文的四组输出，再用一份包含重复引用的清单，从两份示例文件中选出三条文献。任意一处差异都会让脚本失败。[原始书目、出版方链接及手写期望](docs/sources.md) 可供独立复核。发布包内已有编译结果时，演示仅使用 Node.js 和常用 Shell 工具。
 
 [运行与安装](#运行) · [命令行参数](#命令行) · [库接口](#作为库使用) · [实测报告](TESTS.md) · [演示指南](docs/demo.md)
 
@@ -75,6 +77,7 @@ sh scripts/check.sh
 | --- | --- |
 | `FILE` | 一个或多个 UTF-8 文件，按 .bib 或 .json 后缀识别。标准输入 `-` 最多用一次 |
 | `--input bibtex\|csl` | 单文件时指定格式。多文件时仅用于 stdin 和未知后缀，这两者必须指定 |
+| `--order PATH` | 按引用清单选取文献。每行一个键，`-` 表示从标准输入读取清单 |
 | `--style numeric\|author-year` | 默认顺序编码，可切换著者-出版年 |
 | `--format text\|markdown` | 默认纯文本。Markdown 使用无序列表并转义标记 |
 | `-o PATH` / `--output PATH` | 默认 stdout。写文件时成功后替换目标普通文件，拒绝输入本身、硬链接别名和符号链接 |
@@ -89,7 +92,7 @@ sh scripts/check.sh
 node bin/gb7714.cjs - --input bibtex --report-json < examples/issues.bib > refs.txt 2> issues.json
 ```
 
-默认保留有缺项的条目。语法错误或无效记录会停止 CLI 输出。退出码 0 表示成功，1 表示解析或读写失败，2 表示参数错误，3 表示严格检查发现警告。参数错误使用纯文本 stderr。指定 `--report-json` 后，文件读写错误会以 `io` 代码追加到同一个 JSON 数组中。推荐用 `-o` 写文件，Shell 的 `>` 会在程序启动前清空目标。
+默认保留有缺项的条目。语法错误或无效记录会停止 CLI 输出。退出码 0 表示成功，1 表示解析、引用清单或读写失败，2 表示参数错误，3 表示严格检查发现警告。参数错误使用纯文本 stderr。指定 `--report-json` 后，文件读写错误会以 `io` 代码追加到同一个 JSON 数组中。推荐用 `-o` 写文件，Shell 的 `>` 会在程序启动前清空目标。
 
 ## 合并不同来源的文献
 
@@ -99,6 +102,18 @@ moon run cmd/gb7714 -- examples/verified.bib examples/verified.json --check
 ```
 
 第一条生成连续编号的四条文献。第二条故意输入同一组文献的两种导出结果，CLI 返回 3，列出六条重复提示。每条提示都标出本次与首次出现的文件及位置。顺序编码默认按文件和文件内的条目顺序，著者年排序和同年后缀在合并后统一计算。工具保留疑似重复条目供核查。BibTeX 宏仅在各自文件生效，crossref 可引用其他来源的图书或会议录。
+
+## 按正文引用顺序生成书目
+
+[引用清单](examples/order.txt) 中依次写入 `river`、`paper-b`、`river`、`zhou`，每行一个键。运行下列命令后应得到[三条结果](examples/ordered.txt)。第二次引用 river 沿用编号 1。paper-b 从未单独列出的会议录取得编者、出版者和年份，保留论文自己填写的 Leeds。
+
+```sh
+moon run cmd/gb7714 -- examples/conference.bib examples/chapters.json --order examples/order.txt --strict
+```
+
+- 清单采用 UTF-8，键区分大小写，忽略首尾空白和空行。使用 `--order -` 时文献必须来自文件。需要自行提供键，本工具不读取论文正文。
+- 顺序编码按首次出现编号。著者年制仅对选中条目排序并重新计算同年后缀。解析先处理全部来源，保留语法错误和相关父条目的解析提示，缺项和重复检查仅作用于入选条目。
+- 清单为空、键不存在或重名时，CLI 返回 1，不生成部分书目。可用 `--check --report-json` 查找问题行和重名来源。`-o` 同时保护文献输入和清单文件。
 
 ## 作为库使用
 
@@ -114,7 +129,7 @@ fn bibliography(input : String) -> String {
 }
 ```
 
-多来源用 `@gb.parse_sources([{name: "a.bib", kind: BibTeX, text: a}, {name: "b.json", kind: Csl, text: b}])`，其中 a、b 是解码后的字符串。单个 CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diagnostics`，可检查 `e.field("year")`、`e.authors` 或 `d.code`。解析失败时库保留已恢复的完整条目，由调用者决定是否展示。典型 API 与精确类型见 [接口文件](pkg.generated.mbti) 和 [黑盒测试](format_test.mbt)。
+多来源用 `@gb.parse_sources([{name: "a.bib", kind: BibTeX, text: a}, {name: "b.json", kind: Csl, text: b}])`，其中 a、b 是解码后的字符串。已有来源数组时可调用 `@gb.parse_sources(sources, order=keys, order_name="refs.txt")`，keys 是整份清单文本。单个 CSL 使用 `@gb.parse_csl(input)`。解析结果同时提供 `entries` 和 `diagnostics`，可检查 `e.field("year")`、`e.authors` 或 `d.code`。解析失败时库保留已恢复的完整条目，由调用者决定是否展示。典型 API 与精确类型见 [接口文件](pkg.generated.mbti) 和 [黑盒测试](format_test.mbt)。
 
 ## 著录规则和数据约定
 
@@ -136,7 +151,7 @@ fn bibliography(input : String) -> String {
 - 作者不超过三人时全列。超出时取前三人，加“等”或“et al.”。中文按原名，西文姓大写、名取首字母。用 `author={{Research and Design}}` 或 CSL 的 `literal` 保留机构。BibTeX 姓名前后顺序可用逗号明确。末尾的 `and others` 表示名单省略。无作者时仍报告缺项，著者年模式会标出“佚名”或“Anon”。
 - 纸本专著缺少出版地或出版者时，显示方括号标记并报告缺项。在线资源允许省略这两项。图书支持 `translator`，会议论文支持 `editor`。同一会议录的多篇论文可[复用共享字段](examples/conference.bib)，程序保留全部输入条目，包括会议录本身。
 - [书中章节示例](examples/chapters.bib)与 [CSL 版本](examples/chapters.json)采用同一份[核对文本](examples/chapters.txt)。章节用 title 记录章名，用 booktitle 或 container-title 记录书名，母书作者用 bookauthor 或 container-author，缺省时用 editor。章名与书名须分开，不能从传统 inbook 的单一书名和章节号推测章名。
-- 顺序编码按输入先后编号，调用者应先按正文引用顺序排列。著者年模式按中文、西文分组，组内按作者、年份、题名、输入序号排序。同一显示作者同年用 a、b 等区分。显式 `language` 或 `langid` 优先，否则根据题名及首位作者是否含汉字推断。JS 用 ICU 拼音排序，多音字可在同组统一提供 `sortkey`。其他后端默认按 UTF-16 码元排序。
+- 顺序编码默认按输入先后编号，提供 `--order` 时按清单首次引用编号。著者年模式按中文、西文分组，组内按作者、年份、题名、输入序号排序。同一显示作者同年用 a、b 等区分。显式 `language` 或 `langid` 优先，否则根据题名及首位作者是否含汉字推断。JS 用 ICU 拼音排序，多音字可在同组统一提供 `sortkey`。其他后端默认按 UTF-16 码元排序。
 - BibTeX 支持前置 `@string`、`#`、嵌套分组、引号、跨行、数字、注释和常用转义。CSL 接收单个对象或数组，识别 `issued` 和 `accessed` 的首组 `date-parts`。日期建议用 YYYY、YYYY-MM 或 YYYY-MM-DD，引用日和专利公告日用完整日期。专利、网页可用独立的 year、month、day 组合日期，显式 date 优先。
 - 有 URL 的其他类型增加 /OL。仅有 DOI 时保留原类型，移除常见 DOI 前缀。若 URL 已含对应 DOI，末尾省略重复 DOI。解析链接与显式 DOI 冲突时保留两者并标记 `doi-conflict`。页码的双连字符和长横线统一为短横线。
 - 检查 key、作者、标题、年份及表中类型相关信息。key 区分大小写，DOI 忽略大小写，题名压缩空白并转小写后结合年份比较。查重只提示，不删除条目。遇到非标准元数据可先用 `--report` 核对。

@@ -10,7 +10,7 @@ pub fn parse_bibtex(String) -> Library
 
 pub fn parse_csl(String) -> Library
 
-pub fn parse_sources(Array[Source]) -> Library
+pub fn parse_sources(Array[Source], order? : String, order_name? : String) -> Library
 
 // Errors
 
@@ -22,6 +22,7 @@ pub struct Diagnostic {
   code : String
   message : String
 }
+pub fn Diagnostic::is_error(Self) -> Bool
 
 pub struct Entry {
   key : String

@@ -31,7 +31,16 @@ echo $?
 
 第一条命令只输出诊断到 stderr，返回 3。第二条记录会指回第一条。严格模式应返回 3，上一步生成的文件保持不变。演示时可打开文件确认。
 
-## 4. 重跑验证
+## 4. 用正文中的四次引用生成三条文献
+
+```sh
+node bin/gb7714.cjs examples/conference.bib examples/chapters.json --order examples/order.txt --strict
+printf 'river\nmissing\n' | node bin/gb7714.cjs examples/chapters.json --order - --check --report-json
+```
+
+对照[清单](../examples/order.txt)和[预期输出](../examples/ordered.txt)。第 1 条章节和第 3 条章节来自 JSON，第 2 条会议论文来自 BibTeX。river 出现两次，会议录只提供出版信息。第二条命令故意写错一个键，报告应定位到清单第 2 行并返回 1。
+
+## 5. 重跑验证
 
 ```sh
 node scripts/verify.mjs bin/gb7714.cjs

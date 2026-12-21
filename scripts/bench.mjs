@@ -1,5 +1,8 @@
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 const cli = process.argv[2] || '_build/js/release/build/cmd/gb7714/gb7714.js'
 const n = 10000
@@ -15,4 +18,35 @@ for (const style of ['numeric','author-year']) {
   assert.equal(r.stdout.trimEnd().split('\n').length,n)
   assert.equal(new Set(r.stdout.match(/DOI:10\.5555\/[0-9]+/g)).size,n)
   console.log(style,n,'records',ms,'ms',Buffer.byteLength(r.stdout),'bytes')
+}
+
+// Alternate sources at every citation. Each key is then cited again in reverse.
+const tmp = mkdtempSync(join(tmpdir(), 'gb7714-order-'))
+try {
+  const bib = join(tmp,'even.bib')
+  const csl = join(tmp,'odd.json')
+  writeFileSync(bib,data.split('\n').filter((_,i)=>i%2===0).join('\n'))
+  const articles = Array.from({length:n/2},(_,j)=>{
+    const i = 2*j+1
+    return {id:'k'+i,type:'article-journal',author:[{given:'Jane',family:'Doe'}],
+      title:'Records '+(n-i),'container-title':'Demo',issued:{'date-parts':[[2024]]},
+      volume:1,page:'2-3',DOI:'10.5555/'+i}
+  })
+  writeFileSync(csl,JSON.stringify(articles))
+  const keys = Array.from({length:n},(_,i)=>'k'+(n-1-i))
+  const input = keys.concat([...keys].reverse()).join('\n')
+  const start = performance.now()
+  const r = spawnSync(process.execPath,[cli,bib,csl,'--order','-','--strict'],
+    {encoding:'utf8',input,maxBuffer:8*1024*1024,timeout:60000})
+  const ms = Math.round(performance.now()-start)
+  assert.equal(r.status,0,r.stderr?.slice(0,300) || r.error?.message)
+  const rows = r.stdout.trimEnd().split('\n')
+  assert.equal(rows.length,n)
+  for (const [i,row] of rows.entries()) {
+    assert.ok(row.startsWith('['+(i+1)+'] '),row)
+    assert.ok(row.endsWith('DOI:10.5555/'+(n-1-i)+'.'),row)
+  }
+  console.log('mixed-order',2*n,'citations',rows.length,'records',ms,'ms',Buffer.byteLength(r.stdout),'bytes')
+} finally {
+  rmSync(tmp,{recursive:true,force:true})
 }

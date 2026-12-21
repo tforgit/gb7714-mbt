@@ -16,7 +16,13 @@ pub(all) struct Source {
 ///|
 /// Preserve document and record order. Expand macros within a single file,
 /// then resolve parents and check duplicates once across the entire collection.
-pub fn parse_sources(sources : Array[Source]) -> Library {
+/// An optional order list contains one case-sensitive key per line. Resolve
+/// inheritance first, then restrict validation and suffixes to the selected set.
+pub fn parse_sources(
+  sources : Array[Source],
+  order? : String,
+  order_name~ : String = "order",
+) -> Library {
   let lib : Library = { entries: [], diagnostics: [], }
   if sources.is_empty() {
     lib.warn("input", "", "invalid-record", "需要至少一个文献来源")
@@ -39,6 +45,11 @@ pub fn parse_sources(sources : Array[Source]) -> Library {
   if !links.is_empty() {
     lib.resolve_links(links)
   }
-  lib.check()
-  lib
+  let result = if order is Some(text) {
+    lib.select_order(text, order_name, links)
+  } else {
+    lib
+  }
+  result.check()
+  result
 }

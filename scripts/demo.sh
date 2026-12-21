@@ -23,3 +23,8 @@ for style in numeric author-year; do
   cat "$out"
 done
 printf '\n两种输入、两种体制均与手写期望一致。\n'
+
+printf '\n按首次引用顺序，从 BibTeX 和 CSL-JSON 中选取三条文献\n'
+node "$cli" examples/conference.bib examples/chapters.json --order examples/order.txt --strict > "$out"
+diff -u examples/ordered.txt "$out"
+cat "$out"

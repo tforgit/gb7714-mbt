@@ -1,5 +1,5 @@
 ///|
-const VERSION = "0.2.0"
+const VERSION = "0.3.0"
 
 ///|
 fn help() -> String {
@@ -7,6 +7,7 @@ fn help() -> String {
     #|gb7714 · 离线参考文献表生成器 (GB/T 7714-2015)
     #|用法  gb7714 <文件.bib|文件.json|-> [更多文件...] [选项]
     #|  --input bibtex|csl          单文件指定格式，多文件中用于 - 和未知后缀
+    #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
     #|  --format text|markdown      纯文本（默认）或 Markdown 列表
     #|  -o, --output PATH           写入文件，默认输出到 stdout
@@ -48,6 +49,7 @@ fn json_report(
 ///|
 fn run(args : Array[String]) -> Int32 {
   let inputs : Array[String] = []
+  let mut order_file = ""
   let mut output = "-"
   let mut mode = ""
   let mut style : @gb.Style = Numeric
@@ -77,7 +79,7 @@ fn run(args : Array[String]) -> Int32 {
         check_only = true
         strict = true
       }
-      "--style" | "--format" | "--input" | "--output" | "-o" => {
+      "--style" | "--format" | "--order" | "--input" | "--output" | "-o" => {
         if i >= args.length() ||
           args[i] == "" ||
           (args[i].has_prefix("-") && args[i] != "-") {
@@ -91,6 +93,12 @@ fn run(args : Array[String]) -> Int32 {
           ("--format", "text") => format = Text
           ("--format", "markdown") => format = Markdown
           ("--input", "bibtex" | "csl") => mode = value
+          ("--order", _) => {
+            if order_file != "" {
+              return usage("只能指定一份引用清单")
+            }
+            order_file = value
+          }
           ("-o" | "--output", _) => {
             if output_set {
               return usage("只能指定一个输出文件")
@@ -125,7 +133,11 @@ fn run(args : Array[String]) -> Int32 {
     return usage("两种诊断格式只能选择一种")
   }
   // Validate the full argument list before consuming stdin.
+  if order_file == "-" && inputs.contains("-") {
+    return usage("引用清单和文献不能同时读取标准输入")
+  }
   let multi = inputs.length() > 1
+  let qualify = multi || order_file != ""
   let kinds : Array[@gb.InputKind] = []
   for input in inputs {
     let path = input.to_lower()
@@ -153,7 +165,7 @@ fn run(args : Array[String]) -> Int32 {
       return 1
     }
     sources.push({
-      name: if multi {
+      name: if qualify {
         input
       } else {
         ""
@@ -162,11 +174,26 @@ fn run(args : Array[String]) -> Int32 {
       text: result[0],
     })
   }
-  let lib = @gb.parse_sources(sources)
+  let lib = if order_file == "" {
+    @gb.parse_sources(sources)
+  } else {
+    let manifest = read_file(order_file)
+    if manifest[1] != "" {
+      if json {
+        json_report([], failure=(order_file, manifest[1]))
+      } else {
+        stderr("读取失败 \{order_file}: " + manifest[1])
+      }
+      return 1
+    }
+    // Protect the order file against overwrites, including hard link aliases.
+    inputs.push(order_file)
+    @gb.parse_sources(sources, order=manifest[0], order_name=order_file)
+  }
   let errors = lib.has_errors()
   if !json && (report || errors || strict) {
     for d in lib.diagnostics {
-      let prefix = if multi { "" } else { inputs[0] + ":" }
+      let prefix = if qualify { "" } else { inputs[0] + ":" }
       stderr("\{prefix}\{d.source} [\{d.code}] \{d.key} \{d.message}")
     }
   }

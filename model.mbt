@@ -66,7 +66,7 @@ pub struct Library {
 
 ///|
 pub fn Library::has_errors(self : Library) -> Bool {
-  self.diagnostics.any(d => d.code == "syntax" || d.code == "invalid-record")
+  self.diagnostics.any(d => d.is_error())
 }
 
 ///|
@@ -271,4 +271,17 @@ fn Library::add(
     translators,
     fields,
   })
+}
+
+///|
+/// Fatal diagnostics prevent complete and unambiguous output.
+pub fn Diagnostic::is_error(d : Diagnostic) -> Bool {
+  match d.code {
+    "syntax"
+    | "invalid-record"
+    | "order-unknown"
+    | "order-empty"
+    | "order-ambiguous" => true
+    _ => false
+  }
 }
