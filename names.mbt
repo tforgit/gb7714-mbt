@@ -1,5 +1,66 @@
 ///|
-fn untex(s : String) -> String {
+/// Accent commands are decoded only for known pairs. Keep unknown macros intact.
+let accents : Map[Char, (String, String)] = {
+  '"': ("AEIOUYaeiouy", "ÄËÏÖÜŸäëïöüÿ"),
+  '\'': ("AEIOUYaeiouy", "ÁÉÍÓÚÝáéíóúý"),
+  '\u0060': ("AEIOUaeiou", "ÀÈÌÒÙàèìòù"),
+  '^': ("AEIOUaeiou", "ÂÊÎÔÛâêîôû"),
+  '~': ("ANOano", "ÃÑÕãñõ"),
+  'c': ("Cc", "Çç"),
+}
+
+///|
+fn decode_accents(text : String) -> String {
+  let chars = text.to_array()
+  let out = StringBuilder()
+  let mut i = 0
+  while i < chars.length() {
+    if chars[i] == '\\' && i + 1 < chars.length() {
+      let mark = chars[i + 1]
+      if i + 2 < chars.length() && accents.get(mark) is Some((plain, accented)) {
+        let braced = chars[i + 2] == '{' &&
+          i + 4 < chars.length() &&
+          chars[i + 4] == '}'
+        let letter = chars[if braced { i + 3 } else { i + 2 }]
+        if (braced || mark != 'c') &&
+          plain.find(letter.to_string()) is Some(index) {
+          out.write_char(accented.get_char(index).unwrap_or(letter))
+          i += if braced { 5 } else { 3 }
+          continue
+        }
+      }
+      // Copy escaped pairs together to keep a doubled slash from starting a command.
+      out.write_char(chars[i])
+      i += 1
+    }
+    out.write_char(chars[i])
+    i += 1
+  }
+  out.to_string()
+}
+
+///|
+/// Core string case conversion is ASCII-only on the supported toolchain.
+fn upper_name(text : String) -> String {
+  let out = StringBuilder()
+  for c in text {
+    if (c >= 'à' && c <= 'ö') || (c >= 'ø' && c <= 'þ') {
+      out.write_char((c.to_int() - 32).unsafe_to_char())
+    } else if c == 'ÿ' {
+      out.write_char('Ÿ')
+    } else if c == 'ß' {
+      out.write_string("SS")
+    } else {
+      out.write_char(c.to_ascii_uppercase())
+    }
+  }
+  out.to_string()
+}
+
+///|
+fn untex(raw : String) -> String {
+  let s = if raw.contains_char('\\') { decode_accents(raw) } else { raw }
+
   let out = StringBuilder()
   let mut escape = false
   for c in s {
@@ -26,15 +87,17 @@ fn personal(family : String, given : String) -> String {
   if han(family) || han(given) {
     return family + given
   }
-  let words = [family.to_upper()]
-  for part in given.replace_all(old=".", new=" ").split(" ") {
+  let words = [upper_name(family)]
+  for
+    part in given
+    .replace_all(old=".-", new="-")
+    .replace_all(old=".", new=" ")
+    .split(" ") {
     let initials : Array[String] = []
     for piece in part.split("-") {
       for c in piece {
-        if c != '.' {
-          initials.push(c.to_string().to_upper())
-          break
-        }
+        initials.push(upper_name(c.to_string()))
+        break
       }
     }
     if initials.length() > 0 {

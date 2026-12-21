@@ -1,14 +1,15 @@
 # 三分钟演示
 
-解压后在项目根目录打开终端。使用 Node.js 24 或更高版本即可演示发布包。源码用户先运行 `moon build --release`，将下文的 `bin/gb7714.cjs` 替换成 `_build/js/release/build/cmd/gb7714/gb7714.js`。
+在项目根目录打开终端，先执行 `sh scripts/demo.sh`。用[出版方记录](sources.md)核验 Turing 的两个首字母和中文五人作者截断，再观察中英文顺序切换。使用 Node.js 24 或更高版本即可演示发布包。源码用户先运行 `moon build --release`，将下文的 `bin/gb7714.cjs` 替换成 `_build/js/release/build/cmd/gb7714/gb7714.js`。
 
 ## 1. 从混合文献生成论文清单
 
 ```sh
 node bin/gb7714.cjs examples/mixed.bib --strict
+node bin/gb7714.cjs examples/conference.bib --strict
 ```
 
-展示 [原始记录](../examples/mixed.bib) 的宏和四名作者，核对第 1 条作者截断、页码和 DOI，第 5 条会议录分隔符，第 13 条双日期。共应有 16 行。
+展示 [原始记录](../examples/mixed.bib) 的宏和四名作者，核对第 1 条作者截断、页码和 DOI，第 5 条会议录分隔符，第 13 条双日期。第一份共 16 行。第二份用 3 行展示两篇论文继承同一会议录，第二篇保留自己填写的出版地 Leeds。
 
 ## 2. 切换输入、体制和输出
 
@@ -22,12 +23,13 @@ node bin/gb7714.cjs examples/mixed.json --style author-year --format markdown -o
 ## 3. 定位重复、阻止错误输出
 
 ```sh
+node bin/gb7714.cjs examples/issues.bib --check --report-json
 node bin/gb7714.cjs examples/issues.bib --report
 node bin/gb7714.cjs examples/issues.bib --strict -o references.md
 echo $?
 ```
 
-第二条记录会指回第一条。严格模式应返回 3，上一步生成的文件保持不变。演示时可打开文件确认。
+第一条命令只输出诊断到 stderr，返回 3。第二条记录会指回第一条。严格模式应返回 3，上一步生成的文件保持不变。演示时可打开文件确认。
 
 ## 4. 重跑验证
 

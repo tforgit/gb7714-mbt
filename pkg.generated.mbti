@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "local/gb7714"
+package "tforgit/gb7714"
 
 import {
   "moonbitlang/core/json",

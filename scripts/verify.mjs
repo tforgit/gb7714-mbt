@@ -49,7 +49,7 @@ try {
   assert.equal(run(['-','--input','bibtex'],0,read(bib)).stdout,read('examples/numeric.txt'))
   assert.equal(run(['-','--input','csl'],0,'\ufeff'+read(csl)).stdout,read('examples/numeric.txt'))
   assert.match(run(['-h']).stdout,/--style/)
-  assert.match(run(['--version']).stdout,/0\.1\.0/)
+  assert.match(run(['--version']).stdout,/0\.2\.0/)
   for (const args of [[],['-'],[bib,csl],['--unknown'],[bib,'--style','foo'],[bib,'--format','xml'],[bib,'--output'],[bib,'--report','--report-json']]) {
     assert.match(run(args,2).stderr,/--help/)
   }

@@ -61,6 +61,11 @@ fn Library::check(lib : Library) -> Unit {
     if e.kind == Patent && e.field("date").length() < 10 {
       warn("incomplete-date", "专利公告日应包含年月日")
     }
+    if e.kind == Web &&
+      e.field("date").length() > 4 &&
+      e.field("date").length() < 10 {
+      warn("incomplete-date", "网页更新日应包含年月日")
+    }
     index(keys, e.key, "duplicate-key")
     index(dois, e.field("doi").to_lower(), "duplicate-doi")
     let title = e.field("title").to_lower()

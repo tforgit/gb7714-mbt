@@ -1,8 +1,10 @@
-name = "local/gb7714"
+name = "tforgit/gb7714"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.md"
+
+repository = "https://github.com/tforgit/gb7714-mbt"
 
 license = "MIT"
 

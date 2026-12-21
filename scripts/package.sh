@@ -13,7 +13,9 @@ if [ -n "$(git ls-files --others --exclude-standard)" ]; then
 fi
 sh scripts/check.sh
 root="$PWD"
-name=gb7714-mbt-0.1.0
+version=$(node _build/js/release/build/cmd/gb7714/gb7714.js --version | cut -d " " -f 2)
+grep -Fxq "version = \"$version\"" moon.mod || { echo "Version mismatch." >&2; exit 1; }
+name="gb7714-mbt-$version"
 mkdir -p dist
 stage=$(mktemp -d "$root/dist/stage.XXXXXXXX")
 git archive --prefix="$name/" --format=zip -o "$stage/$name.zip" HEAD

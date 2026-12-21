@@ -1,5 +1,5 @@
 import {
-  "local/gb7714" @gb,
+  "tforgit/gb7714" @gb,
   "moonbitlang/core/env",
 }
 

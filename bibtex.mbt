@@ -234,13 +234,38 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
   let translators = bib_authors(first(fields, ["translator"]))
   for k, v in fields {
     fields[k] = if k == "url" || k == "doi" {
-      compact(v)
+      let value = compact(v)
+      let bare = if value.has_prefix("\\url{") && value.has_suffix("}") {
+        value[5:value.length() - 1].to_owned()
+      } else {
+        value
+      }
+      bare
       .replace_all(old="\\_", new="_")
       .replace_all(old="\\&", new="&")
       .replace_all(old="\\%", new="%")
     } else {
       untex(v)
     }
+  }
+  if (ty == "patent" || ty == "misc" || ty == "online" || ty == "electronic") &&
+    first(fields, ["date", "issued"]) == "" &&
+    fields.get("year") is Some(y) &&
+    y.length() == 4 &&
+    fields.get("month") is Some(m) &&
+    m != "" {
+    fn padded(v : String) -> String {
+      if v.length() == 1 {
+        "0" + v
+      } else {
+        v
+      }
+    }
+    let day = first(fields, ["day"])
+    fields["date"] = y +
+      "-" +
+      padded(m) +
+      (if day == "" { "" } else { "-" + padded(day) })
   }
   if fields.get("crossref") is Some(target) {
     r.links.push((r.lib.entries.length(), target))
