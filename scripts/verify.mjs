@@ -25,6 +25,7 @@ try {
   const bib = 'examples/mixed.bib'
   const csl = 'examples/mixed.json'
   const issues = 'examples/issues.bib'
+  assert.equal(run(['examples/conference.bib','--strict']).stdout,read('examples/conference.txt'))
   const dest = join(tmp,'文献 output.md')
   for (const style of ['numeric','author-year']) {
     const expected = read('examples/'+style+'.txt')

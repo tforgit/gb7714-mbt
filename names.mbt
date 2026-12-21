@@ -82,6 +82,9 @@ fn bib_name(raw : String) -> String {
 ///|
 /// The delimiter is a word outside protected groups, e.g. {Research and Design}.
 fn bib_authors(raw : String) -> NameList {
+  if raw == "" {
+    return { people: [], more: false, }
+  }
   let names : Array[String] = []
   let buf = StringBuilder()
   let mut depth = 0

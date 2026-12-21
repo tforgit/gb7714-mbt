@@ -33,7 +33,7 @@ fn author_line(e : Entry, numeric : Bool) -> String {
 fn imprint(e : Entry) -> String {
   let mut place = e.field("place")
   let mut press = e.field("publisher")
-  if e.kind is (Book | Thesis | Conference | Standard | Report) &&
+  if e.kind is (Book | Thesis | Conference | Standard | Report | Proceedings) &&
     e.field("url") == "" {
     if place == "" {
       place = if chinese(e) { "[出版地不详]" } else { "[S.l.]" }
@@ -70,7 +70,7 @@ fn mark(e : Entry) -> String {
   let tag = match e.kind {
     Journal => "J"
     Book => "M"
-    Conference => "C"
+    Conference | Proceedings => "C"
     Thesis => "D"
     Patent => "P"
     Standard => "S"

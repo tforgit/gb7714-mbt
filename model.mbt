@@ -4,6 +4,7 @@ pub(all) enum Kind {
   Journal
   Book
   Conference
+  Proceedings
   Thesis
   Patent
   Standard
@@ -196,6 +197,7 @@ fn Library::add(
   let kind = match raw.to_lower() {
     "article" | "article-journal" => Journal
     "book" => Book
+    "proceedings" => Proceedings
     "inproceedings" | "conference" | "paper-conference" => Conference
     "mastersthesis" | "phdthesis" | "thesis" => Thesis
     "patent" => Patent
@@ -248,7 +250,8 @@ fn Library::add(
     "language": first(f, ["language", "langid"]),
     "sortkey": first(f, ["sortkey"]),
   }
-  let lead = if byline.people.is_empty() && (kind == Book || kind == Report) {
+  let lead = if byline.people.is_empty() &&
+    kind is (Book | Report | Proceedings) {
     editors
   } else {
     byline

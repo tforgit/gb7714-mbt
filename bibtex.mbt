@@ -6,6 +6,7 @@ priv struct Reader {
   mut key : String
   mut expanded : Int32
   macros : Map[String, String]
+  links : Array[(Int32, String)]
   lib : Library
 }
 
@@ -241,6 +242,9 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
       untex(v)
     }
   }
+  if fields.get("crossref") is Some(target) {
+    r.links.push((r.lib.entries.length(), target))
+  }
   r.lib.add(ty, r.key, source, byline, editors, translators, fields)
 }
 
@@ -258,6 +262,7 @@ pub fn parse_bibtex(text : String) -> Library {
     key: "",
     expanded: 0,
     macros: {},
+    links: [],
     lib,
   }
   for
@@ -281,6 +286,64 @@ pub fn parse_bibtex(text : String) -> Library {
   if lib.entries.is_empty() && !lib.has_errors() {
     lib.warn("line 1", "", "syntax", "未找到 BibTeX 条目")
   }
+  if !r.links.is_empty() {
+    r.resolve_links()
+  }
   lib.check()
   lib
+}
+
+///|
+/// Only papers can point to a proceedings volume. This single-level rule
+/// avoids recursion and never transfers a volume's DOI or page range to a paper.
+fn Reader::resolve_links(r : Reader) -> Unit {
+  let entries = r.lib.entries
+  let index : Map[String, Int32] = Map([])
+  for i, e in entries {
+    index[e.key] = if index.contains(e.key) { -1 } else { i }
+  }
+  for link in r.links {
+    let (i, target) = link
+    let paper = entries[i]
+    fn warn(reason : String) -> Unit {
+      r.lib.warn(
+        paper.source,
+        paper.key,
+        "crossref",
+        "crossref '\{target}' " + reason,
+      )
+    }
+    if paper.kind != Conference {
+      warn("仅支持会议论文引用会议录")
+      continue
+    }
+    guard index.get(target) is Some(parent) && target != "" else {
+      warn("未找到目标条目")
+      continue
+    }
+    if parent < 0 {
+      warn("存在重名目标，未继承字段")
+      continue
+    }
+    let book = entries[parent]
+    if book.kind != Proceedings {
+      warn("目标类型应为 proceedings")
+      continue
+    }
+    if paper.field("container") == "" {
+      paper.fields["container"] = first(book.fields, ["container", "title"])
+    }
+    for name in ["publisher", "place"] {
+      if paper.field(name) == "" {
+        paper.fields[name] = book.field(name)
+      }
+    }
+    if paper.field("date") == "" {
+      paper.fields["date"] = book.field("date")
+      paper.fields["year"] = book.field("year")
+    }
+    if paper.editors.people.is_empty() {
+      entries[i] = { ..paper, editors: book.editors, }
+    }
+  }
 }

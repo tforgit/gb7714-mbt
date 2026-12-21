@@ -25,7 +25,7 @@ fn Library::check(lib : Library) -> Unit {
     let extra = match e.kind {
       Journal => ["container", "pages"]
       Conference => ["container", "place", "publisher", "pages"]
-      Book | Thesis | Report => ["place", "publisher"]
+      Book | Thesis | Report | Proceedings => ["place", "publisher"]
       Standard => ["number", "place", "publisher"]
       Patent => ["number"]
       Web => ["url"]
