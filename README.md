@@ -1,5 +1,7 @@
 # gb7714-mbt
 
+GB/T 7714-2015 参考文献格式化工具库 + CLI（MoonBit）：BibTeX / CSL-JSON 转顺序编码制与著者-出版年制参考文献表
+
 用 MoonBit 把 BibTeX 或 CSL-JSON 转成 GB/T 7714—2015 常用格式的参考文献表。适合把文献管理器导出的数据接入论文写作或 Markdown 构建流程。程序离线运行，不发送文献，不查询 DOI。
 
 ## 先看一条结果
