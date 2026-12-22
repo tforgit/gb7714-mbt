@@ -37,8 +37,25 @@ pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode paper.tex
 2. 用第一个 `--aux` 指定主文件，其余各自指定需要的分章。CLI 只读取显式列出的文件。使用完整路径或相对于工作目录的路径。LaTeX 中的包含路径相对于主辅助文件目录。
 3. 再编译两次，让 LaTeX 根据[thebibliography 与 bibitem](https://latexref.xyz/thebibliography.html)建立标签。不要同时运行 BibTeX 或 Biber 重写生成的文件。
 
-当前导出限定传统 LaTeX 顺序编码书目，字段以普通 UTF-8 文本输出并转义常见 TeX 特殊符号。示例选用西文记录以便基础 TeX 环境复现。中文排版参见[清华与复旦文档类、字体和 PDF 样张](university.md)。另提供[biblatex 数字书目驱动](biblatex.md)。未覆盖自定义活动字符、完整数学排版或所有院校模板。工具不会执行论文源码。只应编译可信工程。
+本节的 `--format bbl` 限定传统 LaTeX 顺序编码书目，字段以普通 UTF-8 文本输出并转义常见 TeX 特殊符号。示例选用西文记录以便基础 TeX 环境复现。中文排版参见[清华与复旦文档类、字体和 PDF 样张](university.md)。另提供[biblatex 数字与著者年驱动](biblatex.md)。未覆盖自定义活动字符、完整数学排版或所有院校模板。工具不会执行论文源码。只应编译可信工程。
 
 ## Windows 原生验证
 
-在已安装 pdfLaTeX 的 PowerShell 终端执行同样的 Node 命令即可。[工作流](../.github/workflows/verify.yml)使用 [TinyTeX 官方 Windows 包](https://github.com/rstudio/tinytex-releases/releases/tag/v2026.12.04)，核对固定 SHA-256 后只解压到临时目录，在本步骤 PATH 中指定对应的 pdflatex.exe。两版都实际编译，不改用户的 TeX 配置。
+在已安装 TeX Live、Biber、两校模板、中文字体与支持中文的 pdftotext 的 PowerShell 终端，从解压目录执行以下命令。只复测纯 CLI 时无需安装 TeX。
+
+```powershell
+node scripts/latex.mjs pdflatex bin/gb7714.cjs
+node scripts/biblatex.mjs bin/gb7714.cjs
+node scripts/university.mjs xelatex bin/gb7714.cjs
+```
+
+[Windows 运行器脚本](../scripts/windows-tex.ps1)在临时目录核验并解压 [TinyTeX-1 v2026.02](https://github.com/rstudio/tinytex-releases/releases/tag/v2026.02)，从 [TeX Live 2025 最终归档](https://ftp.math.utah.edu/pub/tex/historic/systems/texlive/2025/tlnet-final/)补齐两份文档类、Fandol、XeLaTeX、biblatex 和 Biber，检查四个程序都来自同一个目录。脚本供 GitHub 运行器使用，不改用户的全局安装或 PATH。
+
+精简 Windows 发行包的 pdftotext 可能只提取出西文。中文断言在 Windows CI 使用独立的 [PDFium](https://pypi.org/project/pypdfium2/5.13.0/)，校验轮子 SHA-256 后装入临时目录。若本机复现相同问题，可在已安装 Python 的 Windows x64 终端使用以下方式，只为当前 PowerShell 会话指定读取器。脚本要求 python 命令可用。
+
+```powershell
+$env:GB7714_PDFIUM = Join-Path $env:TEMP ([guid]::NewGuid().ToString())
+python -m pip install --only-binary=:all: --target $env:GB7714_PDFIUM pypdfium2==5.13.0
+node scripts/university.mjs xelatex bin/gb7714.cjs
+Remove-Item Env:GB7714_PDFIUM
+```

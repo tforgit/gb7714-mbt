@@ -65,3 +65,8 @@ printf '\n独立核对 biblatex 分区 1，只保留 river 和 paper-b。\n'
 node "$cli" examples/verified.bib examples/chapters.json examples/conference.bib --aux examples/biblatex/sections.aux --refsection 1 --strict > "$out"
 head -n 2 examples/ordered.txt | diff -u - "$out"
 cat "$out"
+
+printf '\n同年两本书按题名排序，正文先引用 Water maps，书目仍先列 River maps。\n'
+node "$cli" examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --order examples/biblatex/author-year.keys --standard 2025 --style author-year --format biblatex --strict > "$out"
+grep -F 'usera = {Doe J, 2024a. River maps[M]' "$out"
+grep -F 'usera = {Doe J, 2024b. Water maps[M]' "$out"

@@ -72,6 +72,10 @@ function test(cls,standard,mode='natbib') {
       run(dir,'biber',['paper'])
       const result = read(join(dir,'paper.bbl'))
       assert.deepEqual([...result.matchAll(/\\entry\{([^}]+)\}/g)].map(m=>m[1]),keys)
+      if (authorYear) {
+        const suffixes = [...result.matchAll(/\\field\{extradate\}\{(\d+)\}/g)].map(m=>m[1])
+        assert.deepEqual(suffixes,['1','2'])
+      }
       // thuthesis defers label assignment until the bibliography is printed.
       compile()
     }
@@ -107,7 +111,8 @@ function test(cls,standard,mode='natbib') {
         assert.ok(citations.includes(doe+'2024a') && citations.includes(turing+'1950'),body)
         assert.ok(citations.includes('钟赛香等2014') && citations.includes('周南2024'),body)
         assert.ok(citations.indexOf('2024b')<citations.indexOf('2024a'),body)
-        const markers = ['地理学报','文献去重','2024a.Rivermaps','2024b.Watermaps','Computingmachinery']
+        const markers = ['参考文献','地理学报','10.11821/dlxb201408005','文献去重',
+          '2024a.Rivermaps','2024b.Watermaps','Computingmachinery','10.1093/mind/LIX.236.433']
         let position = -1
         for (const marker of markers) {
           const next = refs.indexOf(marker)

@@ -1,8 +1,8 @@
 # gb7714-mbt
 
-用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本、Markdown 或顺序编码 LaTeX 书目。文献留在本地，运行时不联网。
+用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本、Markdown、传统数字书目或 biblatex 排版数据。文献留在本地，运行时不联网。
 
-**0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。用 `--aux` 从传统 BibTeX 或现代 biblatex 辅助文件取得引用顺序，按需选择分区。数字书目可导出为传统 .bbl 或交给 Biber 编译的排版副本。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
+**0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。用 `--aux` 从传统 BibTeX 或现代 biblatex 辅助文件取得引用顺序，按需选择分区。传统 .bbl 只用于顺序编码。使用 biblatex 时可选择顺序编码或著者年。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
 
 | 同一输入 | 默认 2015 | 选择 2025 |
 | --- | --- | --- |
@@ -13,7 +13,7 @@
 
 [三平台构建与测试](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml) · [LaTeX 工程](docs/latex.md) · [2015 版 PDF](examples/latex/previews/gb7714-2015.pdf) · [2025 版 PDF](examples/latex/previews/gb7714-2025.pdf)
 
-**中文论文实测**　[清华模板样张](examples/university/previews/thuthesis-2025.pdf)和[复旦模板样张](examples/university/previews/fduthesis-2025.pdf)各含一页正文和一页书目。用[两版对照及编译步骤](docs/university.md)检查重复引用、中文作者截断和日期变化。另有 [biblatex 分区与 Biber 示例](docs/biblatex.md)。验证范围限于示例所用的数字引用和书目接口。
+**中文论文实测**　[清华模板样张](examples/university/previews/thuthesis-2025.pdf)和[复旦模板样张](examples/university/previews/fduthesis-2025.pdf)各含一页正文和一页书目。用[两版对照及编译步骤](docs/university.md)检查重复引用、中文作者截断和日期变化。可对照[清华著者年](examples/university/previews/thuthesis-author-year-2025.pdf)与[复旦著者年](examples/university/previews/fduthesis-author-year-2025.pdf)两份 PDF。[著者年样例](examples/university/author-year-body.tex)故意先引用题名排在后面的书，可以验证正文先出现 2024b、文末仍按 2024a 和 2024b 排列。
 
 ## 快速复核四条真实书目和分章引用
 
@@ -145,7 +145,13 @@ moon run cmd/gb7714 -- examples/conference.bib examples/chapters.json --aux exam
 
 ### 使用 biblatex 和 Biber
 
-`--aux` 可读取 biblatex 的引用记录。遇到多个独立文献分区时用 `--refsection 1` 等逐个核对。原始文献库可以继续使用自己的 biblatex 样式。需要本工具的数字顺序书目时，用 `--format biblatex` 另存排版专用的 .bib，配合[随附驱动](examples/biblatex/gb7714-driver.tex)和真实 Biber 编译。该副本只含引用键、题名和排版文本，须保留原始数据。[分区示例、工作流和适用限制](docs/biblatex.md)。
+`--aux` 可读取 biblatex 的引用记录。遇到多个独立文献分区时用 `--refsection 1` 等逐个核对。原始文献库可以继续使用自己的 biblatex 样式。用 `--format biblatex` 另存供 Biber 编译的排版副本，默认顺序编码，添加 `--style author-year` 可使用原生著者年引文。两种体制共用[随附驱动](examples/biblatex/gb7714-driver.tex)，请保留原始文献库。
+
+```sh
+moon run cmd/gb7714 -- examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --order examples/biblatex/author-year.keys --style author-year --standard 2025 --format biblatex --strict
+```
+
+库调用为 `lib.render_biblatex(style=AuthorYear)`。请对实际引用的文献集合导出，配合 `style=authoryear,sorting=nyt` 使用。更改引用范围后需重新生成，以免正文与文末同年后缀不一致。[分区、重编译流程与限制](docs/biblatex.md)。
 
 ### 把书目编译回论文
 

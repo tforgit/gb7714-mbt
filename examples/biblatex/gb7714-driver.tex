@@ -1,5 +1,9 @@
 % The generated .bib is a presentation copy. Do not replace a source library.
 % Leave citation commands and links to biblatex (numeric or authoryear).
+% Keep identifiers intact and let a long DOI fall on the following line.
+% This affects only the bibliography, not the body of the thesis.
+\AtBeginBibliography{\raggedright}
+\DeclareDelimFormat[parencite]{nameyeardelim}{\addcomma\space}
 \DeclareFieldFormat{usera}{#1}
 \DeclareBibliographyDriver{misc}{%
   \usebibmacro{begentry}%

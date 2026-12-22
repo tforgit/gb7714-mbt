@@ -73,6 +73,27 @@ try {
     }
   }
   console.log('aux-compare',2*n,'citations',report.total,'records',elapsed,'ms',Buffer.byteLength(result.stdout),'bytes')
+
+  // Verify the Biber export itself. No TeX installation or Biber timing here.
+  const abx = ['\\abx@aux@cite{0}{other}',...citations.map(k=>'\\abx@aux@cite{1}{'+k+'}')].join('\n')
+  const ayStart = performance.now()
+  const ay = spawnSync(process.execPath,[resolve(cli),'even.bib','odd.json','--aux','-','--refsection','1',
+    '--style','author-year','--format','biblatex','--standard','2025','--strict'],
+    {cwd:tmp,encoding:'utf8',input:abx,maxBuffer:16*1024*1024,timeout:60000})
+  const ayTime = Math.round(performance.now()-ayStart)
+  assert.equal(ay.status,0,ay.stderr?.slice(0,300) || ay.error?.message)
+  const ordered = Array.from({length:n},(_,i)=>String(i+1)).sort()
+  const records = ay.stdout.split(/^@misc\{/m).slice(1)
+  assert.equal(records.length,n)
+  for (const [i,record] of records.entries()) {
+    const index = n-Number(ordered[i])
+    assert.ok(record.startsWith('k'+index+',\n'))
+    assert.ok(record.includes('sortkey = {'+String(i+1).padStart(String(n).length,'0')+'}'))
+    assert.ok(record.includes('DOI:10.5555/'+index+'.}'))
+  }
+  assert.ok(records[25].includes('2024z.'))
+  assert.ok(records[26].includes('2024aa.'))
+  console.log('biblatex-author-year',2*n,'citations',records.length,'records',ayTime,'ms',Buffer.byteLength(ay.stdout),'bytes')
 } finally {
   rmSync(tmp,{recursive:true,force:true})
 }

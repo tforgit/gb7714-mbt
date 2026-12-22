@@ -17,5 +17,6 @@
 再次引用第一本书\parencite{doe-b}，检查年份后缀是否保持一致。
 文末应先列中文记录，再列西文记录，重复引用只保留一条。
 \backmatter
-\printbibliography
+\renewcommand{\bibname}{参考文献}
+\printbibliography[title={参考文献}]
 \end{document}

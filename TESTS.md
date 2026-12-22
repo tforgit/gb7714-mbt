@@ -10,21 +10,35 @@
 | --- | --- | --- |
 | `moon fmt --check` | 通过 | 格式一致 |
 | `moon check --deny-warn` | 通过，零警告 | 源码与接口类型 |
-| `moon test` | 100/100 | JS 调试构建 |
-| `moon test --release` | 100/100 | JS 优化构建 |
-| `moon test . --target wasm-gc` | 99/99 | 核心库，跳过依赖 JS ICU 的拼音测试 |
+| `moon test` | 105/105 | JS 调试构建 |
+| `moon test --release` | 105/105 | JS 优化构建 |
+| `moon test . --target wasm-gc` | 104/104 | 核心库，跳过依赖 JS ICU 的拼音测试 |
 | `moon build --release` | 通过 | 生成 JS 命令行程序 |
-| `node scripts/verify.mjs` | 162/162 次 CLI 调用符合预期 | 输出、诊断、退出码与文件保护 |
+| `node scripts/verify.mjs` | 172/172 次 CLI 调用符合预期 | 输出、诊断、退出码与文件保护 |
 
 发布包直接运行 `node scripts/verify.mjs bin/gb7714.cjs` 即可复测 CLI。各构建重复执行同一组用例，不能将构建次数累加为独立测试数。
 
-## 中文模板、分区与原生 TeX 编译
+## 著者年引文与 Windows 中文编译
+
+[工作流](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml)按提交记录各平台结果。检查时选择与所用源码相同的提交。Windows 和 Ubuntu 同时验证传统 pdfLaTeX 分章、真实 Biber、中文高校模板。macOS 托管作业执行源码构建、测试和演示。以下为可独立复查的证据。
+
+| 场景 | 复核方法和已发现的问题 |
+| --- | --- |
+| 同一作者同年 | [核心测试](authoryear_biblatex_test.mbt)核对中英文短名、字面机构、同姓冲突、分区后重排、缺年份、标准编号和第 27 项后缀。CLI 另对两种输入核对字节，复测上一版 161 个不变行为。旧版拒绝著者年导出的负例已替换 |
+| 学位论文 | [四份著者年 PDF](docs/university.md)由本地 Tectonic 0.17.0、Biber 2.21、biblatex 3.21 实际生成。用 PDFium 和 pdfplumber 提取八页内容，核对引文、姓氏、日期、排序、两条完整 DOI 和中文书目标题。对照渲染逐页目视检查 |
+| Windows 原生环境 | [首轮](https://github.com/tforgit/gb7714-mbt/actions/runs/50973727253/job/157365097047)实测 Biber，发现 pdflscape 缺失及中文文本提取异常。改用固定发行包补齐依赖，并用独立 PDFium 核验中文页面。[安装与复验步骤](docs/latex.md) |
+| 版面边界 | [Windows](https://github.com/tforgit/gb7714-mbt/actions/runs/50974649578/job/157368123419)和 [Ubuntu](https://github.com/tforgit/gb7714-mbt/actions/runs/50974649578/job/157368123748)在清华模板和复旦数字引用通过后，同样发现复旦著者年 DOI 超宽 48.24 pt。已将驱动的左对齐限定在书目内，完整保留 DOI 和超宽断言。两校的本地样张复测无溢出 |
+| macOS 云端 | [95d9a15](https://github.com/tforgit/gb7714-mbt/actions/runs/50973727253/job/157365096436)通过。ARM64 运行器可能排队，取消的作业不算通过 |
+
+`node scripts/university.mjs xelatex bin/gb7714.cjs` 每轮在临时目录执行 10 个组合。清华分别用 natbib、Biber 数字样式和 Biber 著者年样式，复旦使用 natbib 和 Biber 著者年样式，各运行 2015 与 2025 两版。每份两页。著者年检查五个键、Biber 两个 extradate 和正文先 b 后 a 再 b，按题名核对文末顺序。四份数字样张来自 natbib。第三方模板和引擎须另行安装。
+
+## 中文模板、分区与原生 TeX 编译（历史记录）
 
 [构建记录](https://github.com/tforgit/gb7714-mbt/actions/runs/50970595269)对应 9b70713。运行器分别检出源码并构建，[最新运行](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml)可按提交核对。
 
 | 环境 | 验证内容 |
 | --- | --- |
-| [Windows / Node 24](https://github.com/tforgit/gb7714-mbt/actions/runs/50970595269/job/157354756228) | 原生 PowerShell 校验 TinyTeX 安装包后解压。用 pdfLaTeX 生成两版单页西文 PDF，逐一检查五个编号、缺章保护和回读。未在 Windows 验证 Biber 或中文模板 |
+| [Windows / Node 24](https://github.com/tforgit/gb7714-mbt/actions/runs/50970595269/job/157354756228) | 原生 PowerShell 校验 TinyTeX 安装包后解压。用 pdfLaTeX 生成两版单页西文 PDF，逐一检查五个编号、缺章保护和回读。该轮尚未在 Windows 验证 Biber 或中文模板 |
 | [macOS 26 / Node 26](https://github.com/tforgit/gb7714-mbt/actions/runs/50970595269/job/157354755710) | 独立源码构建、JS、Wasm-GC、CLI 及演示 |
 | 本地 macOS arm64 | Tectonic 0.17.0 离线复编两校各两版 natbib 工程。另用 biblatex 3.17 首次编译[分区样例](examples/biblatex/sections.tex)，两个分区分别导出 1 条和 2 条，与手写样例一致 |
 | [Ubuntu / Node 22](https://github.com/tforgit/gb7714-mbt/actions/runs/50969490112/job/157351122769) | 9730621 的 pdfLaTeX 和真实 Biber 通过。两版各 5 条，核对书目键、全文、合并引用、百分号、井号、日期和 PDF 数字标签 |
@@ -35,7 +49,7 @@
 
 **新版清华模板回归**　[第二次 Linux 实测](https://github.com/tforgit/gb7714-mbt/actions/runs/50971175230/job/157356674271)中，thuthesis 7.6.0 的 Biber 和 fduthesis 0.9a 的 natbib 均通过两版，thuthesis 的 natbib 路径报告未定义引用。在本地显式加入 bibunits 2.4 复现了同一故障，三遍编译后主 .aux 仍无标签。针对单一书目启用 `labelstoglobalaux` 后，四个标签回到主文件，引用警告消失。持续验证仍检查日志、独立编号清单和回读一致性。最终各组合的结果见[当前工作流](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml)的高校编译步骤。
 
-**新增边界**　[五项 MoonBit 测试](biblatex_test.mbt)检查分区独立性、重复键、全库标记、两种辅助指令混用、超范围分区号及排版数据转义。对上一版 aa02d48 原有 147 次 CLI 调用重跑通过。新检查包含歧义分区时的文件保护。导出驱动仅覆盖顺序编码，模板验证限于自建正文的引用与书目。
+**新增边界**　[五项 MoonBit 测试](biblatex_test.mbt)检查分区独立性、重复键、全库标记、两种辅助指令混用、超范围分区号及排版数据转义。对上一版 aa02d48 原有 147 次 CLI 调用重跑通过。新检查包含歧义分区时的文件保护。该轮导出驱动仅覆盖顺序编码，模板验证限于自建正文的引用与书目。
 
 ## 首轮真实工程与跨平台复验（历史记录）
 
@@ -56,12 +70,12 @@
 
 ## 核心库覆盖率
 
-执行 `moon coverage analyze -p tforgit/gb7714 -- -f full_summary`，命中 1699/1730 个插桩点，约 98.21%。统计限于 JS 目标的核心包，不计 CLI、Node.js 文件操作或 Wasm-GC 专用分支。插桩点覆盖率不能说明所有文种和著录细则均正确。
+执行 `moon coverage analyze -p tforgit/gb7714 -- -f full_summary`，命中 1761/1792 个插桩点，约 98.27%。统计限于 JS 目标的核心包，不计 CLI、Node.js 文件操作或 Wasm-GC 专用分支。插桩点覆盖率不能说明所有文种和著录细则均正确。
 
 | 模块 | 命中 / 总数 |
 | --- | --- |
-| BibTeX | 235 / 236 |
-| CSL-JSON | 140 / 145 |
+| BibTeX | 236 / 237 |
+| CSL-JSON | 144 / 149 |
 | 数据模型 | 134 / 135 |
 | 姓名与转义 | 190 / 198 |
 | 著录与排序 | 334 / 340 |
@@ -72,7 +86,7 @@
 | DOI 识别与解码 | 95 / 99 |
 | 分章与 biblatex 辅助文件 | 150 / 152 |
 | 版本对照 | 47 / 47 |
-| LaTeX 与 Biber 输入导出 | 61 / 64 |
+| LaTeX 与 Biber 输入导出 | 118 / 121 |
 
 ## 验收覆盖
 
@@ -157,7 +171,9 @@ node scripts/compare-2015.mjs /path/to/0.3.0/bin/gb7714.cjs bin/gb7714.cjs
 | 2015 双来源按引用清单编号 | 339 / 340 / 332 | 339 | 686678 |
 | 双来源辅助文件与版本对照 | 517 / 504 / 545 | 517 | 2527922 |
 
-这是 0.5.0 首轮构建的单机合成数据观察值。实际结果受运行环境、字段长度和姓名语言影响，未测内存峰值。
+上表是 0.5.0 首轮构建的单机合成数据观察值。实际结果受运行环境、字段长度和姓名语言影响，未测内存峰值。
+
+当前脚本新增第七组。2 万次引用来自两个文件的 1 万条键，另插入其他分区的干扰键。仅导出第 1 分区的 2025 版著者年 .bib，独立按题名排序逐行核对引用键、等宽 sortkey、DOI 和 z 到 aa 的边界。本机一次执行 444 ms，输出 2044840 字节。计时只包括 CLI 进程，不包括 Biber 或排版。
 
 ## 范围与限制
 

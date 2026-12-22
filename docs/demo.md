@@ -76,7 +76,14 @@ node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/confer
 node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/conference.bib --aux examples/biblatex/sections.aux --refsection 1 --compare
 ```
 
-具备相应 TeX 环境时再执行 `node scripts/biblatex.mjs bin/gb7714.cjs` 和 `node scripts/university.mjs xelatex bin/gb7714.cjs`，分别复验[Biber 数字书目](biblatex.md)和中文模板。
+对照下面的输出和[著者年正文](../examples/university/author-year-body.tex)。先引用 doe-b，重引时后缀仍为 b。文末共五条，两个中文条目在前，随后是 River maps 和 Water maps，最后是 Turing。可把第二个命令的输出交给 Biber。
+
+```sh
+node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --order examples/biblatex/author-year.keys --standard 2025 --style author-year --strict
+node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --order examples/biblatex/author-year.keys --standard 2025 --style author-year --format biblatex --strict
+```
+
+具备相应 TeX 环境时再执行 `node scripts/biblatex.mjs bin/gb7714.cjs` 和 `node scripts/university.mjs xelatex bin/gb7714.cjs`，分别复验[Biber 数字书目](biblatex.md)和两校中文模板的数字与著者年书目。
 
 ## 9. 重跑验证
 
