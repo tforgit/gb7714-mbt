@@ -1,0 +1,14 @@
+\documentclass[degree=master,fontset=fandol,font=lm,math-font=lm]{thuthesis}
+\usepackage{unicode-math}
+\thusetup{keywords={参考文献,分章书目,引文消歧},
+  keywords*={bibliographies,chapters,citation disambiguation}}
+\ifdefined\GBAuthorYear
+  \usepackage[backend=biber,style=authoryear,sorting=nyt]{biblatex}
+\else
+  \usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\fi
+% thuthesis automatically starts the appendix section with the default resource.
+\addbibresource{refs/section-3.bib}
+\input{gb7714-driver.tex}
+\def\GBClass{thuthesis}
+\input{thesis.tex}

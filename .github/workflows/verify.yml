@@ -92,3 +92,7 @@ jobs:
       - name: Verify Chinese university classes with XeLaTeX and Biber
         if: runner.os == 'Linux' || runner.os == 'Windows'
         run: node scripts/university.mjs xelatex
+
+      - name: Compile multi-file theses and verify native chapter and appendix bibliographies
+        if: runner.os == 'Linux' || runner.os == 'Windows'
+        run: node scripts/thesis.mjs xelatex

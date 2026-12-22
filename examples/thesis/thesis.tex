@@ -1,0 +1,18 @@
+\providecommand{\GBEdition}{2025}
+\begin{document}
+\defbibheading{localrefs}[\bibname]{\section*{#1}}
+\ifdefined\GBAuthorYear
+  \newcommand{\GBcite}[1]{\parencite{#1}}
+\else
+  \newcommand{\GBcite}[1]{\cite{#1}}
+\fi
+\frontmatter
+\input{front.tex}
+\tableofcontents
+\mainmatter
+\include{method}
+\include{results}
+\appendix
+\include{supplement}
+\backmatter
+\end{document}

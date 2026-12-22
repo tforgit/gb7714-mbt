@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process'
 import assert from 'node:assert/strict'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
@@ -94,6 +94,44 @@ try {
   assert.ok(records[25].includes('2024z.'))
   assert.ok(records[26].includes('2024aa.'))
   console.log('biblatex-author-year',2*n,'citations',records.length,'records',ayTime,'ms',Buffer.byteLength(ay.stdout),'bytes')
+
+  // Interleave 100 independent sections. Include the same anchor in every
+  // bibliography and verify all ranks against an independent title sort.
+  const count = 100
+  const groups = Array.from({length:count},()=>new Set(['k0']))
+  const lines = groups.map((_,i)=>'\\abx@aux@cite{'+i+'}{k0}')
+  for (const key of citations) {
+    const id = Number(key.slice(1))%count
+    groups[id].add(key)
+    lines.push('\\abx@aux@cite{'+id+'}{'+key+'}')
+  }
+  const source = lines.join('\n')
+  const startAll = performance.now()
+  const batch = spawnSync(process.execPath,[resolve(cli),'even.bib','odd.json','--aux','-','--refsection','all',
+    '--style','author-year','--format','biblatex','--standard','2025','--strict','-o','out'],
+    {cwd:tmp,encoding:'utf8',input:source,timeout:60000})
+  const elapsedAll = Math.round(performance.now()-startAll)
+  assert.equal(batch.status,0,batch.stderr?.slice(0,300) || batch.error?.message)
+  const read = file=>readFileSync(join(tmp,'out',file),'utf8')
+  const {sections} = JSON.parse(read('index.json'))
+  assert.equal(sections.length,count)
+  let total = 0
+  for (const [id,part] of sections.entries()) {
+    assert.equal(part.id,id)
+    assert.deepEqual(part.keys,[...groups[id]])
+    const expected = [...groups[id]].map(key=>String(n-Number(key.slice(1)))).sort()
+    const rows = read(part.file).split(/^@misc\{/m).slice(1)
+    assert.equal(rows.length,expected.length)
+    total+=rows.length
+    for (const [i,row] of rows.entries()) {
+      assert.ok(row.startsWith('k'+(n-Number(expected[i]))+',\n'))
+      assert.ok(row.includes('sortkey = {'+String(i+1).padStart(String(rows.length).length,'0')+'}'))
+    }
+    assert.match(rows[0],/2024a\./)
+    assert.match(rows[26],/2024aa\./)
+  }
+  assert.equal(total,n+count-1)
+  console.log('refsection-all',lines.length,'citations',sections.length,'sections',total,'records',elapsedAll,'ms')
 } finally {
   rmSync(tmp,{recursive:true,force:true})
 }

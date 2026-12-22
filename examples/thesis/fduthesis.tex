@@ -1,0 +1,18 @@
+\ifdefined\GBAuthorYear
+  \PassOptionsToPackage{backend=biber,sorting=nyt}{biblatex}
+\else
+  \PassOptionsToPackage{backend=biber,sorting=none}{biblatex}
+\fi
+\documentclass[type=master,oneside]{fduthesis}
+\fdusetup{style={font=lm,cjk-font=fandol,auto-make-cover=false,
+    bib-backend=biblatex,bib-resource={refs/section-3.bib}},
+  info={keywords={参考文献,分章书目,引文消歧},
+    keywords*={bibliographies,chapters,citation disambiguation}}}
+\ifdefined\GBAuthorYear
+  \fdusetup{style/bib-style=authoryear}
+\else
+  \fdusetup{style/bib-style=numeric}
+\fi
+\AddToHook{package/biblatex/after}{\input{gb7714-driver.tex}}
+\def\GBClass{fduthesis}
+\input{thesis.tex}

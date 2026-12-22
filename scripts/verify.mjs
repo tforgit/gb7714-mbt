@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync, linkSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync, linkSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -376,6 +376,48 @@ try {
   }
   run(['-','--input','csl','--format','biblatex','-o',dest],1,malformed)
   assert.equal(read(dest),saved)
+  const batch = [peers,'examples/verified.bib','--aux','-','--refsection','all','--format','biblatex']
+  const parts = ['\\abx@aux@cite{42}{doe-b}','\\abx@aux@cite{0}{zhong2014}',
+    '\\abx@aux@cite{0}{doe-b}','\\abx@aux@cite{0}{doe-a}','\\abx@aux@cite{42}{doe-b}'].join('\r\n')
+  const sectionsExpected = [{id:0,file:'section-0.bib',keys:['zhong2014','doe-b','doe-a']},
+    {id:42,file:'section-42.bib',keys:['doe-b']}]
+  for (const standard of ['2015','2025']) for (const style of ['numeric','author-year']) {
+    const folder = join(tmp,'独立 书目-'+style+standard)
+    const args = [...batch,'--standard',standard,'--style',style,'--strict','--report-json']
+    assert.deepEqual(JSON.parse(run([...args,'--check'],0,parts).stderr),[])
+    const exported = run([...args,'-o',folder],0,parts)
+    assert.equal(exported.stdout,'')
+    assert.deepEqual(JSON.parse(exported.stderr),[])
+    const index = read(join(folder,'index.json'))
+    assert.deepEqual(JSON.parse(index),{style,standard,sections:sectionsExpected})
+    for (const {id,file} of sectionsExpected) {
+      assert.equal(read(join(folder,file)),run(args.map(a=>a==='all'?String(id):a),0,parts).stdout)
+    }
+    const refused = run([...args,'-o',folder],1,parts)
+    assert.equal(JSON.parse(refused.stderr).at(-1).code,'io')
+    assert.equal(read(join(folder,'index.json')),index)
+  }
+  for (const args of [batch,[...batch,'--refsection','1','--check'],[...batch,'--refsection','all','--check'],
+    [...batch,'--check','--compare'],[...batch,'--check','--format','bbl'],[...batch,'-o','-']]) run(args,2,parts)
+  const aborted = join(tmp,'aborted')
+  const late = run([...batch,'--report-json','-o',aborted],1,parts+'\n\\abx@aux@cite{43}{missing}')
+  const [diagnostic] = JSON.parse(late.stderr)
+  assert.match(diagnostic.message,/分区 43/)
+  assert.equal(diagnostic.source,'-:line 6')
+  assert.equal(diagnostic.code,'order-unknown')
+  const noYear = join(tmp,'incomplete.bib')
+  writeFileSync(noYear,'@book{new,title={No date}}')
+  for (const extra of [['--check'],['-o',aborted]]) {
+    const bad = run([...batch,noYear,...extra,'--style','author-year','--report-json'],1,
+      parts+'\n\\abx@aux@cite{44}{new}')
+    assert.equal(JSON.parse(bad.stderr).at(-1).code,'bbl-year')
+  }
+  run([...batch,noYear,'--strict','-o',aborted],3,parts+'\n\\abx@aux@cite{44}{new}')
+  assert.equal(existsSync(aborted),false)
+  run([...batch,'-o',dest],1,parts)
+  assert.equal(read(dest),saved)
+  run([...batch,'-o',join(aborted,'missing')],1,parts)
+  assert.equal(existsSync(aborted),false)
   console.log('CLI OK · '+checks+' runs · 20 legacy + 14 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})

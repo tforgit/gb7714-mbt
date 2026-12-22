@@ -13,7 +13,9 @@
 
 [三平台构建与测试](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml) · [LaTeX 工程](docs/latex.md) · [2015 版 PDF](examples/latex/previews/gb7714-2015.pdf) · [2025 版 PDF](examples/latex/previews/gb7714-2025.pdf)
 
-**中文论文实测**　[清华模板样张](examples/university/previews/thuthesis-2025.pdf)和[复旦模板样张](examples/university/previews/fduthesis-2025.pdf)各含一页正文和一页书目。用[两版对照及编译步骤](docs/university.md)检查重复引用、中文作者截断和日期变化。可对照[清华著者年](examples/university/previews/thuthesis-author-year-2025.pdf)与[复旦著者年](examples/university/previews/fduthesis-author-year-2025.pdf)两份 PDF。[著者年样例](examples/university/author-year-body.tex)故意先引用题名排在后面的书，可以验证正文先出现 2024b、文末仍按 2024a 和 2024b 排列。
+**分章与附录独立书目**　[七页清华著者年样张](examples/thesis/previews/thuthesis-author-year-2025.pdf)的第 5、6 页引用同一本书。第一章有两部同年著作，书名 Water maps 对应 2024b。第二章只引用其中一本，年份恢复为 2024。[复旦顺序编码样张](examples/thesis/previews/fduthesis-numeric-2025.pdf)第 6、7 页中，英文论文由正文的 [1] 变成附录的 [2]。使用 `--refsection all` 一次生成各分区的独立资源。[免 TeX 演示及完整工程](docs/thesis.md)
+
+**双页样张**　[清华模板样张](examples/university/previews/thuthesis-2025.pdf)和[复旦模板样张](examples/university/previews/fduthesis-2025.pdf)各含一页正文和一页书目。用[两版对照及编译步骤](docs/university.md)检查重复引用、中文作者截断和日期变化。可对照[清华著者年](examples/university/previews/thuthesis-author-year-2025.pdf)与[复旦著者年](examples/university/previews/fduthesis-author-year-2025.pdf)两份 PDF。[著者年样例](examples/university/author-year-body.tex)故意先引用题名排在后面的书，可以验证正文先出现 2024b、文末仍按 2024a 和 2024b 排列。
 
 ## 快速复核四条真实书目和分章引用
 
@@ -91,6 +93,7 @@ sh scripts/check.sh
 | `--input bibtex\|csl` | 单文件时指定格式。多文件时仅用于 stdin 和未知后缀，这两者必须指定 |
 | `--aux PATH` | 从传统 BibTeX 或 biblatex 辅助文件取得引用顺序。先列主文件，再列所需子文件 |
 | `--refsection N` | 选择 biblatex 文献分区，需与 `--aux` 同用 |
+| `--refsection all` | 搭配 `--aux --format biblatex`，用 `-o 新目录` 批量生成或用 `--check` 整批检查 |
 | `--order PATH` | 按引用清单选取文献。每行一个键，`-` 表示从标准输入读取清单 |
 | `--compare` | 两版迁移对照。可用 text、markdown 或仅对照模式支持的 json |
 | `--standard 2015\|2025` | 默认保持 2015 版。显式选 2025 会同时切换姓名、字段检查和著录模板 |
@@ -145,13 +148,19 @@ moon run cmd/gb7714 -- examples/conference.bib examples/chapters.json --aux exam
 
 ### 使用 biblatex 和 Biber
 
-`--aux` 可读取 biblatex 的引用记录。遇到多个独立文献分区时用 `--refsection 1` 等逐个核对。原始文献库可以继续使用自己的 biblatex 样式。用 `--format biblatex` 另存供 Biber 编译的排版副本，默认顺序编码，添加 `--style author-year` 可使用原生著者年引文。两种体制共用[随附驱动](examples/biblatex/gb7714-driver.tex)，请保留原始文献库。
+`--aux` 可读取 biblatex 的引用记录。多个分区可用 `--refsection 1` 等逐个核对，也可一次导出全部非空分区。原始文献库可以继续使用自己的 biblatex 样式。用 `--format biblatex` 另存供 Biber 编译的排版副本，默认顺序编码，添加 `--style author-year` 可使用原生著者年引文。两种体制共用[随附驱动](examples/biblatex/gb7714-driver.tex)，请保留原始文献库。
 
 ```sh
 moon run cmd/gb7714 -- examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --order examples/biblatex/author-year.keys --style author-year --standard 2025 --format biblatex --strict
 ```
 
-库调用为 `lib.render_biblatex(style=AuthorYear)`。请对实际引用的文献集合导出，配合 `style=authoryear,sorting=nyt` 使用。更改引用范围后需重新生成，以免正文与文末同年后缀不一致。[分区、重编译流程与限制](docs/biblatex.md)。
+批量示例在作品包根目录执行。`refs` 需为新路径。`index.json` 中记录每区的原始分区号、文件名和首引键序。单区失败会阻止整批写入。
+
+```sh
+node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --aux examples/thesis/citations.aux --refsection all --format biblatex --style author-year --standard 2025 --strict -o refs
+```
+
+库调用 `@gb.parse_refsections(sources, aux=files, standard=Gb2025)` 返回按分区号排列的 `RefSection` 数组或诊断数组。对每个 `section.library` 调用 `lib.render_biblatex(style=AuthorYear)`。请对实际引用的文献集合导出，配合 `style=authoryear,sorting=nyt` 使用。更改引用范围后需重新生成，以免正文与文末同年后缀不一致。[分区、重编译流程与限制](docs/biblatex.md)。
 
 ### 把书目编译回论文
 

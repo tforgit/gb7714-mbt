@@ -37,26 +37,9 @@ pub fn parse_sources(
     lib.warn("input", "", "aux-file", "不能同时指定清单和辅助文件")
     return lib
   }
+  let links = lib.load_sources(sources)
   if sources.is_empty() {
-    lib.warn("input", "", "invalid-record", "需要至少一个文献来源")
     return lib
-  }
-  let links : Array[(Int32, String)] = []
-  for i, source in sources {
-    let prefix = if source.name != "" {
-      source.name + ":"
-    } else if sources.length() > 1 {
-      "source \{i+1}:"
-    } else {
-      ""
-    }
-    match source.kind {
-      BibTeX => lib.read_bibtex(source.text, prefix, links)
-      Csl => lib.read_csl(source.text, prefix)
-    }
-  }
-  if !links.is_empty() {
-    lib.resolve_links(links)
   }
   let result = if order is Some(_) || !aux.is_empty() {
     lib.select_order(
@@ -75,4 +58,34 @@ pub fn parse_sources(
   }
   result.check()
   result
+}
+
+///|
+/// Parse and resolve the complete collection before filtering any citations.
+fn Library::load_sources(
+  lib : Library,
+  sources : Array[Source],
+) -> Array[(Int32, String)] {
+  if sources.is_empty() {
+    lib.warn("input", "", "invalid-record", "需要至少一个文献来源")
+    return []
+  }
+  let links : Array[(Int32, String)] = []
+  for i, source in sources {
+    let prefix = if source.name != "" {
+      source.name + ":"
+    } else if sources.length() > 1 {
+      "source \{i+1}:"
+    } else {
+      ""
+    }
+    match source.kind {
+      BibTeX => lib.read_bibtex(source.text, prefix, links)
+      Csl => lib.read_csl(source.text, prefix)
+    }
+  }
+  if !links.is_empty() {
+    lib.resolve_links(links)
+  }
+  links
 }

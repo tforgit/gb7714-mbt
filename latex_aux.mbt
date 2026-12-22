@@ -34,7 +34,8 @@ fn Library::read_aux(
   selected : Library,
   files : Array[AuxFile],
   entries : Array[Entry],
-  choose : (String, String) -> Unit,
+  choose : (Int32, String, String) -> Unit,
+  batch~ : Bool = false,
   refsection : Int32?,
 ) -> Unit {
   let catalog : Map[String, Int32] = Map([])
@@ -76,7 +77,7 @@ fn Library::read_aux(
           "全库引用包含无键条目 " + e.source,
         )
       } else {
-        choose(e.key, source)
+        choose(0, e.key, source)
       }
     }
   }
@@ -111,7 +112,8 @@ fn Library::read_aux(
         continue
       }
       let source = "\{file.name}:line \{line}"
-      if (classic && abx) || (is_cite && (modern || refsection is Some(_))) {
+      if (classic && abx) ||
+        (is_cite && (modern || batch || refsection is Some(_))) {
         selected.warn(
           source, "", "aux-syntax", "请勿混用传统引用和 biblatex 分区",
         )
@@ -135,6 +137,14 @@ fn Library::read_aux(
         if part != "0" {
           numbered = true
         }
+        let mut number = 0
+        for digit in part {
+          number = number * 10 + (digit.to_int() - 48)
+        }
+        if batch {
+          choose(number, key, source)
+          continue
+        }
         if refsection is Some(n) {
           if part != n.to_string() {
             continue
@@ -146,7 +156,7 @@ fn Library::read_aux(
           continue
         }
         section = part
-        choose(key, source)
+        choose(number, key, source)
         continue
       }
       if is_cite {
@@ -188,7 +198,7 @@ fn Library::read_aux(
             source, key, "aux-syntax", "引用键为空或含空白",
           )
         } else {
-          choose(key, source)
+          choose(0, key, source)
         }
       }
     }

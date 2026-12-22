@@ -1,0 +1,16 @@
+\chapter{样本核对表}\label{app:data}
+% Some classes open an appendix section (and set a label prefix) themselves.
+\ifnum\value{refsection}=0\relax
+  \newrefsection[refs/section-3.bib]
+\fi
+\section{复核步骤}
+按照表~\ref{tab:counts}~的最后一行，先核对中文图书章节\GBcite{zhou}，
+再核对英文期刊论文\GBcite{turing1950}。这两项的首引次序与结果章相反。
+保留模板设置的附录编号前缀，以便区分正文和附录。
+
+\begin{enumerate}
+  \item 逐条检查书名、所在图书和页码。
+  \item 对照英文期刊的卷期与数字对象标识符。
+\end{enumerate}
+\printbibliography[heading=localrefs,title={附录参考文献}]
+\endrefsection

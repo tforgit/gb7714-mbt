@@ -85,7 +85,11 @@ node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/biblat
 
 具备相应 TeX 环境时再执行 `node scripts/biblatex.mjs bin/gb7714.cjs` 和 `node scripts/university.mjs xelatex bin/gb7714.cjs`，分别复验[Biber 数字书目](biblatex.md)和两校中文模板的数字与著者年书目。
 
-## 9. 重跑验证
+## 9. 一篇论文使用三份独立书目
+
+运行 `sh scripts/demo.sh`，最后会打印三个分区的键、两条 Water maps 记录。核对方法章的 2024b 和结果章的 2024。打开[七页样张与演示说明](thesis.md)，复核第 5 至 7 页的正文、书目和附录编号。具备 XeLaTeX 与 Biber 时，执行 `node scripts/thesis.mjs xelatex bin/gb7714.cjs` 可重建并验证八种组合。
+
+## 10. 重跑验证
 
 ```sh
 node scripts/verify.mjs bin/gb7714.cjs

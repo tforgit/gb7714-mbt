@@ -12,6 +12,8 @@ pub fn parse_bibtex(String, standard? : StandardVersion) -> Library
 
 pub fn parse_csl(String, standard? : StandardVersion) -> Library
 
+pub fn parse_refsections(Array[Source], aux~ : Array[AuxFile], standard? : StandardVersion) -> Result[Array[RefSection], Array[Diagnostic]]
+
 pub fn parse_sources(Array[Source], standard? : StandardVersion, order? : String, aux? : Array[AuxFile], refsection? : Int32, order_name? : String) -> Library
 
 // Errors
@@ -41,6 +43,7 @@ pub struct Diagnostic {
   code : String
   message : String
 }
+pub fn Diagnostic::in_section(Self, Int32) -> Self
 pub fn Diagnostic::is_error(Self) -> Bool
 
 #derive(@json.ToJson)
@@ -114,6 +117,11 @@ pub struct NameList {
   people : Array[String]
   first_cite : String
   more : Bool
+}
+
+pub struct RefSection {
+  id : Int32
+  library : Library
 }
 
 pub(all) struct Source {

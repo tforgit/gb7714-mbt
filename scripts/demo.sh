@@ -12,8 +12,9 @@ else
   moon build --release
   cli=_build/js/release/build/cmd/gb7714/gb7714.js
 fi
-out=$(mktemp)
-trap 'rm -f "$out"' EXIT
+demo=$(mktemp -d)
+out="$demo/output"
+trap 'rm -rf "$demo"' EXIT
 for style in numeric author-year; do
   printf '\n%s\n' "$style"
   for ext in bib json; do
@@ -70,3 +71,10 @@ printf '\n同年两本书按题名排序，正文先引用 Water maps，书目�
 node "$cli" examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --order examples/biblatex/author-year.keys --standard 2025 --style author-year --format biblatex --strict > "$out"
 grep -F 'usera = {Doe J, 2024a. River maps[M]' "$out"
 grep -F 'usera = {Doe J, 2024b. Water maps[M]' "$out"
+
+printf '\n同一水系图集在方法章需要后缀，在结果章独立引用时无需后缀。\n'
+node "$cli" examples/verified.bib examples/chapters.json examples/biblatex/peers.bib --aux examples/thesis/citations.aux --refsection all --strict --standard 2025 --style author-year --format biblatex -o "$demo/refs"
+cat "$demo/refs/index.json"
+grep -F 'usera = {Doe J, 2024b. Water maps[M]' "$demo/refs/section-1.bib"
+grep -F 'usera = {Doe J, 2024. Water maps[M]' "$demo/refs/section-2.bib"
+test "$(grep -c '^@misc{' "$demo/refs/section-3.bib")" -eq 2

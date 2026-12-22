@@ -11,6 +11,7 @@ fn help() -> String {
     #|  --input bibtex|csl          单文件指定格式，多文件中用于 - 和未知后缀
     #|  --aux PATH                  按 LaTeX 辅助文件选取文献，先主文件，再显式提供各子文件
     #|  --refsection N              选择 biblatex 独立文献分区（配合 --aux）
+    #|  --refsection all            配合 --aux --format biblatex -o 新目录批量导出各分区
     #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
     #|  --format text|markdown|bbl  纯文本（默认）、Markdown 或 LaTeX 顺序编码书目
@@ -66,6 +67,7 @@ fn run(args : Array[String]) -> Int32 {
   let mut compare_json = false
   let mut tex_format = ""
   let mut refsection : Int32? = None
+  let mut batch = false
   let mut report = false
   let mut json = false
   let mut strict = false
@@ -119,9 +121,15 @@ fn run(args : Array[String]) -> Int32 {
           ("--style", "numeric") => style = Numeric
           ("--style", "author-year") => style = AuthorYear
           ("--refsection", _) => {
-            if refsection is Some(_) ||
-              !value.iter().all(c => c.is_ascii_digit()) {
-              return usage("--refsection 仅可指定一次非负整数")
+            if batch || refsection is Some(_) {
+              return usage("--refsection 只能指定一次")
+            }
+            if value == "all" {
+              batch = true
+              continue
+            }
+            if !value.iter().all(c => c.is_ascii_digit()) {
+              return usage("--refsection 需要非负整数或 all")
             }
             let id = @string.parse_int(value, radix=10) catch {
               _ => return usage("--refsection 超出整数范围")
@@ -179,7 +187,12 @@ fn run(args : Array[String]) -> Int32 {
       "--compare 已包含两版诊断，不可与 --standard、--check、--strict 或报告选项并用",
     )
   }
-  if refsection is Some(_) && aux_files.is_empty() {
+  if batch && (tex_format != "biblatex" || (!check_only && output == "-")) {
+    return usage(
+      "--refsection all 需要 --format biblatex 及 -o 新目录或 --check",
+    )
+  }
+  if (batch || refsection is Some(_)) && aux_files.is_empty() {
     return usage("--refsection 需要 --aux")
   }
   if tex_format != "" && compare {
@@ -277,6 +290,11 @@ fn run(args : Array[String]) -> Int32 {
     aux.push({ name: aux_name(aux_files[0], file), text: contents[0], })
     inputs.push(file)
   }
+  if batch {
+    return export_sections(
+      sources, aux, standard, style, output, check_only, strict, report, json,
+    )
+  }
   if compare {
     let diff = @gb.compare_standards(
       sources,
@@ -323,19 +341,17 @@ fn run(args : Array[String]) -> Int32 {
   } else {
     ""
   }
-  let errors = lib.has_errors()
-  if !json && (report || errors || strict) {
-    for d in lib.diagnostics {
-      let prefix = if qualify { "" } else { inputs[0] + ":" }
-      stderr("\{prefix}\{d.source} [\{d.code}] \{d.key} \{d.message}")
-    }
-  }
-  let refused = strict && !lib.diagnostics.is_empty()
-  if errors || refused || check_only {
-    if json {
-      json_report(lib.diagnostics)
-    }
-    return if errors { 1 } else if refused { 3 } else { 0 }
+  let prefix = if qualify { "" } else { inputs[0] + ":" }
+  if check_diagnostics(
+      lib.diagnostics,
+      prefix,
+      check_only,
+      strict,
+      report,
+      json,
+    )
+    is Some(code) {
+    return code
   }
   deliver(
     inputs,
@@ -386,4 +402,101 @@ fn deliver(
 ///|
 fn main {
   set_status(run(@env.args()))
+}
+
+///|
+fn check_diagnostics(
+  diagnostics : Array[@gb.Diagnostic],
+  prefix : String,
+  check_only : Bool,
+  strict : Bool,
+  report : Bool,
+  json : Bool,
+) -> Int32? {
+  let errors = diagnostics.any(d => d.is_error())
+  if !json && (report || errors || strict) {
+    for d in diagnostics {
+      stderr("\{prefix}\{d.source} [\{d.code}] \{d.key} \{d.message}")
+    }
+  }
+  let refused = strict && !diagnostics.is_empty()
+  if errors || refused || check_only {
+    if json {
+      json_report(diagnostics)
+    }
+    return Some(if errors { 1 } else if refused { 3 } else { 0 })
+  }
+  None
+}
+
+///|
+/// Validate and render every resource before touching the filesystem.
+fn export_sections(
+  sources : Array[@gb.Source],
+  aux : Array[@gb.AuxFile],
+  standard : @gb.StandardVersion,
+  style : @gb.Style,
+  output : String,
+  check_only : Bool,
+  strict : Bool,
+  report : Bool,
+  json : Bool,
+) -> Int32 {
+  let names = ["index.json"]
+  let files = [""]
+  let manifest : Array[Json] = []
+  let diagnostics = []
+  match @gb.parse_refsections(sources, standard~, aux~) {
+    Err(ds) => diagnostics.append(ds)
+    Ok(sections) =>
+      for section in sections {
+        let id = section.id
+        let lib = section.library
+        for d in lib.diagnostics {
+          diagnostics.push(d.in_section(id))
+        }
+        match lib.render_biblatex(style~) {
+          Err(d) => diagnostics.push(d.in_section(id))
+          Ok(body) => {
+            let file = "section-\{id}.bib"
+            names.push(file)
+            files.push(body + "\n")
+            manifest.push({
+              "id": id,
+              "file": file,
+              "keys": lib.entries.map(e => e.key),
+            })
+          }
+        }
+      }
+  }
+  if check_diagnostics(diagnostics, "", check_only, strict, report, json)
+    is Some(code) {
+    return code
+  }
+  let edition = if standard == Gb2025 { "2025" } else { "2015" }
+  let mode = if style == Numeric { "numeric" } else { "author-year" }
+  let index : Json = {
+    "standard": edition,
+    "style": mode,
+    "sections": manifest,
+  }
+  files[0] = index.stringify() + "\n"
+  let message = write_sections(
+    output,
+    FixedArray::from_array(names),
+    FixedArray::from_array(files),
+  )
+  if message != "" {
+    if json {
+      json_report(diagnostics, failure=(output, message))
+    } else {
+      stderr("写入失败 \{output}: " + message)
+    }
+    return 1
+  }
+  if json {
+    json_report(diagnostics)
+  }
+  0
 }

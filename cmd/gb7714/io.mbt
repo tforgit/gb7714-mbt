@@ -64,3 +64,30 @@ extern "js" fn aux_name(root : String, file : String) -> String =
   #|   const id = path.isAbsolute(root) ? absolute : path.relative(process.cwd(), absolute);
   #|   return id.split(path.sep).join('/');
   #| }
+
+///|
+/// Only generated basenames are accepted. Publish one completed directory,
+/// never merge a new selection with stale chapter files from a previous run.
+extern "js" fn write_sections(
+  path : String,
+  names : FixedArray[String],
+  files : FixedArray[String],
+) -> String =
+  #| function(path,names,files) {
+  #|   const fs = process.getBuiltinModule('fs');
+  #|   const p = process.getBuiltinModule('path');
+  #|   const dest = p.resolve(path);
+  #|   let stage;
+  #|   try {
+  #|     if (fs.lstatSync(dest,{throwIfNoEntry:false})) return '分区输出目录已存在，请选择新路径';
+  #|     stage = fs.mkdtempSync(p.join(p.dirname(dest),'.gb7714-'));
+  #|     for (let i=0; i<files.length; i++) {
+  #|       fs.writeFileSync(p.join(stage,names[i]),files[i],{flag:'wx',mode:0o600});
+  #|     }
+  #|     fs.renameSync(stage,dest);
+  #|     return '';
+  #|   } catch(e) {
+  #|     if (stage) { try { fs.rmSync(stage,{recursive:true,force:true}); } catch {} }
+  #|     return e.message;
+  #|   }
+  #| }

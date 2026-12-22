@@ -1,0 +1,25 @@
+\chapter{结果分析}\label{ch:results}
+\newrefsection[refs/section-2.bib]
+\section{共享记录}
+先引入一篇英文期刊论文\GBcite{turing1950}，再引用第~\ref{ch:method}~章的
+水系图集\GBcite{doe-b}。本章没有引用另一册图集，年份无需消歧。
+另从中文图书中选取一章\GBcite{zhou}，检验析出文献的著录。
+
+\section{核对结果}
+依式~(\ref{eq:count})~计算各部分的独立条目数，结果见表~\ref{tab:counts}。
+全书共用五条记录，分开列出的条目数之和为八。
+\begin{table}[htbp]
+  \centering
+  \caption{分区引用统计}\label{tab:counts}
+  \begin{tabular}{lcc}
+    \hline
+    位置 & 引用次数 & 独立条目数 \\
+    \hline
+    方法章 & 4 & 3 \\
+    结果章 & 3 & 3 \\
+    附录   & 2 & 2 \\
+    \hline
+  \end{tabular}
+\end{table}
+\printbibliography[heading=localrefs,title={结果章参考文献}]
+\endrefsection

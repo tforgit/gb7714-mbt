@@ -1,0 +1,18 @@
+\chapter{研究方法}\label{ch:method}
+\newrefsection[refs/section-1.bib]
+\newrefsegment
+\section{样本与次序}
+先选取一本水系图集\GBcite{doe-b}，再加入同一著者同年出版的河流图集
+\GBcite{doe-a}。两本书都是模拟记录，题名字母顺序与首引次序相反。
+另取一篇中文地理学论文\GBcite{zhong2014}，检验多名著者的省略方式。
+
+\newrefsegment
+\section{章内去重}
+设本章的引文键依次为 $k_1,\ldots,k_n$，独立书目中的条目数为
+\begin{equation}\label{eq:count}
+  m = \left|\{k_i \mid 1 \leq i \leq n\}\right| .
+\end{equation}
+再次引用水系图集\GBcite{doe-b}时，键已出现，故条目数保持不变。
+第~\ref{ch:results}~章给出统计，附录~\ref{app:data}~保留核对样本。
+\printbibliography[heading=localrefs,title={方法章参考文献}]
+\endrefsection

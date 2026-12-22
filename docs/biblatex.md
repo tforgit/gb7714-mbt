@@ -14,7 +14,7 @@ node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/confer
 [分区样本](../examples/biblatex/sections.aux)用于离线复核。[对应的 LaTeX 工程](../examples/biblatex/sections.tex)可生成真实辅助文件。测试会对每个分区分别导出，核对手写样本和真实编译的结果是否逐字一致。分区 0 只含 Turing，分区 1 首先引用 river 和 paper-b，第二次引用 river 不再编号。库调用 `parse_sources` 和 `compare_standards` 同样接受 `refsection=1`。分区筛选后再排序和查重，语法错误仍然阻止输出。
 
 - 按 [biblatex 记录引用的实现](https://github.com/plk/biblatex/blob/dev/tex/latex/biblatex/biblatex.sty)读取现代 `\abx@aux@cite{分区}{键}` 单行记录。相应的 segm 元数据不重复计数。使用主 .aux，若有分章包含指令仍需显式给出各子文件。
-- 多个有引用的分区必须逐个指定。辅助记录的分区号范围为 0 至 2147483647。缺少分区、编号无效、键不明确或混用传统引用会失败。全库标记 `\abx@aux@nociteall` 没有分区号，只支持无独立分区的默认工程。保留前面已选条目，再按来源顺序补入其余条目。
+- 多个有引用的分区需显式选择。用 `--refsection N` 选择单区，或用 [`--refsection all` 批量导出](thesis.md)。辅助记录的分区号范围为 0 至 2147483647。缺少分区、编号无效、键不明确或混用传统引用会失败。全库标记 `\abx@aux@nociteall` 没有分区号，只支持无独立分区的默认工程。保留前面已选条目，再按来源顺序补入其余条目。
 - 不解析 .bcf、旧版单参数记录或 TeX 宏，不按 refsegment 单独筛选。遇到不能唯一确定顺序的情况，请使用明确的 `--order` 清单。
 
 ## 用真实 Biber 生成数字书目
@@ -63,5 +63,5 @@ xelatex -no-shell-escape -halt-on-error paper.tex
 
 - author 保存规范化的显示责任者，整组以字面名称保护。shortauthor 用于短引文，中文保留姓名及“等”，西文保留姓氏或机构全称。不同责任者在同年产生相同短名时，退回完整显示名。姓名归一后已相同的作者仍按照同一组处理。
 - year 保存四位年份。缺年时返回 1 并报告 `bbl-year`，以免生成无法定位的引文。2025 版标准使用编号作为 shorthand，缺编号或编号重复会报告 `bbl-standard`。
-- sortkey 按筛选后的书目次序生成等宽数字。Biber 按此排序并计算正文的同年标识，MoonBit 在 usera 中提供同一排序下的书目文字。只导出当前引用集合。若把未引用的同年条目也导出、事后过滤或更换排序规则，后缀可能不一致。多个独立分区须分别导出和编译，勿把不同分区的数据合并成一份副本。
+- sortkey 按筛选后的书目次序生成等宽数字。Biber 按此排序并计算正文的同年标识，MoonBit 在 usera 中提供同一排序下的书目文字。只导出当前引用集合。若把未引用的同年条目也导出、事后过滤或更换排序规则，后缀可能不一致。多个独立分区各用一份排版副本。用 `--refsection all` 批量生成后，可在[同一工程](thesis.md)中一次运行 Biber。
 - 驱动只改变 misc 的书目正文、书目对齐和括号引文中的分隔符。原始作者结构、文献类型和完整字段仍以源文件为准。传统 `--format bbl` 仍只支持数字引用。
