@@ -14,7 +14,7 @@ fn help() -> String {
     #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
     #|  --format text|markdown|bbl  纯文本（默认）、Markdown 或 LaTeX 顺序编码书目
-    #|  --format biblatex           生成供 Biber 与随附数字驱动读取的 .bib
+    #|  --format biblatex           供 Biber 读取的 .bib，支持顺序编码与著者年
     #|  -o, --output PATH           写入文件，默认输出到 stdout
     #|  --report                    在 stderr 输出诊断
     #|  --report-json               在 stderr 输出 JSON 诊断数组
@@ -182,9 +182,12 @@ fn run(args : Array[String]) -> Int32 {
   if refsection is Some(_) && aux_files.is_empty() {
     return usage("--refsection 需要 --aux")
   }
-  if tex_format != "" && (compare || style != Numeric) {
+  if tex_format != "" && compare {
+    return usage("--format bbl 或 biblatex 不可与 --compare 并用")
+  }
+  if tex_format == "bbl" && style != Numeric {
     return usage(
-      "--format bbl 或 biblatex 仅支持顺序编码，不可与 --compare 并用",
+      "--format bbl 仅支持顺序编码，著者年请使用 --format biblatex",
     )
   }
   if compare_json && !compare {
@@ -308,7 +311,7 @@ fn run(args : Array[String]) -> Int32 {
     let rendered = if tex_format == "bbl" {
       lib.render_bbl()
     } else {
-      lib.render_biblatex()
+      lib.render_biblatex(style~)
     }
     match rendered {
       Ok(text) => text

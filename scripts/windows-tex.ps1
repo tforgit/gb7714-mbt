@@ -25,7 +25,7 @@ $packages = @(
     'unicode-math', 'fancyhdr', 'bigfoot', 'footmisc', 'ntheorem', 'caption', 'natbib',
     'notoccite', 'biber', 'biblatex', 'thuthesis', 'fduthesis', 'titlesec', 'environ',
     'trimspaces', 'ulem', 'booktabs', 'enumitem', 'filehook', 'bibunits', 'pdfpages',
-    'soul', 'geometry', 'hyperref', 'xcolor', 'amsmath'
+    'pdflscape', 'soul', 'geometry', 'hyperref', 'xcolor', 'amsmath'
 )
 $tlmgr = Join-Path $bin 'tlmgr.bat'
 & $tlmgr --version
@@ -42,3 +42,12 @@ foreach ($tool in 'pdflatex','xelatex','biber','pdftotext') {
     }
 }
 $bin | Out-File $env:GITHUB_PATH -Encoding utf8 -Append
+
+# The bundled Windows pdftotext can return ASCII only for CJK PDFs.
+# Use a checksummed native PDFium wheel isolated in the temporary tree.
+$wheel = Join-Path $stage 'pdfium.txt'
+'pypdfium2==5.13.0 --hash=sha256:47dcca2a8d507b5fd24f94c3c9d48fb379430f097bc20f01beff6c963ffbcedb' | Set-Content -Encoding ascii $wheel
+$lib = Join-Path $stage 'pdfium'
+python -m pip install --no-deps --only-binary=:all: --require-hashes --target $lib -r $wheel
+if ($LASTEXITCODE -ne 0) { throw 'PDFium installation failed' }
+"GB7714_PDFIUM=$lib" | Out-File $env:GITHUB_ENV -Encoding utf8 -Append

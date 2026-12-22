@@ -340,7 +340,7 @@ try {
   assert.equal(JSON.parse(run([...sections,'--refsection','8','--report-json'],1).stderr)[0].code,'aux-section')
   for (const args of [[bib,'--refsection','0'],[...sections,'--refsection','0','--refsection','1'],
     [...sections,'--refsection','A'],[...sections,'--refsection','999999999999999'],
-    [bib,'--format','biblatex','--compare'],[bib,'--format','biblatex','--style','author-year']]) run(args,2)
+    [bib,'--format','biblatex','--compare'],[bib,'--format','bbl','--style','author-year']]) run(args,2)
   for (const standard of ['2015','2025']) {
     const args = [...project,'--standard',standard,'--format','biblatex','--strict']
     const keys = read('examples/latex/keys.txt').trim().split('\n')
@@ -351,6 +351,28 @@ try {
     assert.deepEqual([...produced.matchAll(/^  usera = \{(.+)\}$/gm)].map(m=>m[1]),
       [...expected.matchAll(/^\\bibitem\{[^}]+\} (.+)$/gm)].map(m=>m[1]))
     assert.equal(run([...args,'--order','examples/latex/keys.txt']).stdout,produced)
+  }
+  const ay = ['--format','biblatex','--style','author-year']
+  const peers = 'examples/biblatex/peers.bib'
+  for (const standard of ['2015','2025']) {
+    const args = [peers,...ay,'--standard',standard,'--strict']
+    const authors = standard==='2015'?['DOE','TURING']:['Doe','Turing']
+    const outputs = ['bib','json'].map(ext=>run([...args,'examples/verified.'+ext,'examples/chapters.'+ext,
+      '--order','examples/biblatex/author-year.keys']).stdout)
+    assert.equal(outputs[0],outputs[1])
+    const out = outputs[0]
+    assert.deepEqual([...out.matchAll(/^@misc\{([^,]+),/gm)].map(m=>m[1]),['zhong2014','zhou','doe-a','doe-b','turing1950'])
+    assert.ok(out.includes('shortauthor = {{钟赛香等}}') && out.includes('shortauthor = {{'+authors[1]+'}}'))
+    assert.ok(out.includes('usera = {'+authors[0]+' J, 2024a. River maps[M]'))
+    assert.ok(out.includes('usera = {'+authors[0]+' J, 2024b. Water maps[M]'))
+    assert.equal(run([...args,'--aux','-'],0,'\\abx@aux@cite{0}{doe-b}\n').stdout.includes('2024b.'),false)
+    const selected = run([...sections,...ay,'--refsection','1','--standard',standard]).stdout
+    assert.deepEqual([...selected.matchAll(/^@misc\{([^,]+),/gm)].map(m=>m[1]),['paper-b','river'])
+  }
+  for (const extra of [['-o',dest],['--check']]) {
+    const missingYear = run([...ay,'-','--input','bibtex','--report-json',...extra],1,'@book{x,title={No date}}')
+    assert.equal(JSON.parse(missingYear.stderr).at(-1).code,'bbl-year')
+    assert.equal(read(dest),saved)
   }
   run(['-','--input','csl','--format','biblatex','-o',dest],1,malformed)
   assert.equal(read(dest),saved)

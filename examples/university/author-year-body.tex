@@ -1,0 +1,21 @@
+\providecommand{\GBEdition}{2025}
+\begin{document}
+\mainmatter
+\chapter{著者年引文与书目排序}
+本例核对 GB/T 7714—\GBEdition{} 的著者年输出。
+两个同年著作是模拟记录。为检验排序逻辑，先引用题名排在后面的书。
+
+\section{叙述式与括号式引用}
+在两本模拟著作中，\textcite{doe-b} 先出现在正文。
+按题名排序时，另一本书应排在它之前\parencite{doe-a}。
+
+中文论文含五名作者\parencite{zhong2014}。
+英文论文以 \textcite{turing1950} 为例。
+再引用另一份文献库中的图书章节\parencite{zhou}。
+
+\section{检查重复引用}
+再次引用第一本书\parencite{doe-b}，检查年份后缀是否保持一致。
+文末应先列中文记录，再列西文记录，重复引用只保留一条。
+\backmatter
+\printbibliography
+\end{document}

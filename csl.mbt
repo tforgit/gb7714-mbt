@@ -102,18 +102,19 @@ fn expects_text(name : String) -> Bool {
 }
 
 ///|
-fn csl_author(a : Json, mode : NameMode) -> String {
+fn csl_author(a : Json, mode : NameMode) -> (String, String) {
   let literal = prop(a, "literal")
   if literal != "" {
-    return literal
+    return (literal, literal)
   }
   if a is String(s) {
-    return compact(s)
+    return (compact(s), compact(s))
   }
   let family = compact(
     prop(a, "non-dropping-particle") + " " + prop(a, "family"),
   )
-  compact(personal(family, prop(a, "given"), mode) + " " + prop(a, "suffix"))
+  let (full, short) = personal(family, prop(a, "given"), mode)
+  (compact(full + " " + prop(a, "suffix")), short)
 }
 
 ///|
@@ -224,9 +225,10 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
     let mode = name_mode(lib.standard, fields)
     fn contributors(role : String) -> NameList {
       let authors : Array[String] = []
+      let mut first_cite = ""
       if data.get(role) is Some(Array(names)) {
         for a in names {
-          let name = if prop(a, "literal") == "" &&
+          let (name, short) = if prop(a, "literal") == "" &&
             prop(a, "family") == "" &&
             prop(a, "given") != "" {
             lib.warn(
@@ -235,11 +237,14 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
               "invalid-name",
               role + " 缺少 family，保留 given 原文",
             )
-            prop(a, "given")
+            (prop(a, "given"), prop(a, "given"))
           } else {
             csl_author(a, mode)
           }
           if name != "" {
+            if authors.is_empty() {
+              first_cite = short
+            }
             authors.push(name)
           } else {
             lib.warn(source, key, "invalid-name", "姓名为空")
@@ -248,7 +253,7 @@ fn Library::read_csl(lib : Library, text : String, prefix : String) -> Unit {
       } else if data.get(role) is Some(_) {
         lib.warn(source, key, "invalid-name", "字段 \{role} 应为数组")
       }
-      { people: authors, more: false, }
+      { people: authors, more: false, first_cite, }
     }
     lib.add(
       ty,

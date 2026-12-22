@@ -46,6 +46,7 @@ pub(all) enum Format {
 /// The BibTeX sentinel "and others" indicates an incomplete list, never a person.
 pub struct NameList {
   people : Array[String]
+  first_cite : String
   more : Bool
 }
 
@@ -57,6 +58,7 @@ pub struct Entry {
   source : String
   authors : Array[String]
   more_authors : Bool
+  first_cite : String
   editors : NameList
   container_authors : NameList
   translators : NameList
@@ -282,7 +284,7 @@ fn Library::add(
     }
   }
   let lead = if fields.get("applicant") is Some(holder) {
-    { people: [holder], more: false, }
+    { people: [holder], more: false, first_cite: holder, }
   } else if byline.people.is_empty() && kind is (Book | Report | Proceedings) {
     editors
   } else {
@@ -294,6 +296,7 @@ fn Library::add(
     source,
     authors: lead.people,
     more_authors: lead.more,
+    first_cite: lead.first_cite,
     editors,
     container_authors,
     translators,

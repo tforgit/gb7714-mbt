@@ -59,6 +59,7 @@ pub struct Entry {
   source : String
   authors : Array[String]
   more_authors : Bool
+  first_cite : String
   editors : NameList
   container_authors : NameList
   translators : NameList
@@ -107,10 +108,11 @@ pub struct Library {
 pub fn Library::has_errors(Self) -> Bool
 pub fn Library::render(Self, style? : Style, format? : Format) -> String
 pub fn Library::render_bbl(Self) -> Result[String, Diagnostic]
-pub fn Library::render_biblatex(Self) -> Result[String, Diagnostic]
+pub fn Library::render_biblatex(Self, style? : Style) -> Result[String, Diagnostic]
 
 pub struct NameList {
   people : Array[String]
+  first_cite : String
   more : Bool
 }
 

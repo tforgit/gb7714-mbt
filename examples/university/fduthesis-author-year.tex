@@ -1,0 +1,9 @@
+\PassOptionsToPackage{backend=biber,sorting=nyt}{biblatex}
+\documentclass[type=master,oneside]{fduthesis}
+\fdusetup{style={
+  font=lm,cjk-font=fandol,auto-make-cover=false,
+  bib-backend=biblatex,bib-style=authoryear,bib-resource={edition.bib}
+}}
+% fduthesis loads biblatex at the beginning of the document.
+\AddToHook{package/biblatex/after}{\input{gb7714-driver.tex}}
+\input{author-year-body.tex}

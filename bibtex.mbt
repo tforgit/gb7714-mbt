@@ -231,7 +231,7 @@ fn Reader::record(r : Reader) -> Unit raise Malformed {
     ty != "inbook" &&
     ty != "incollection" &&
     ty != "chapter" {
-    { people: [untex(org)], more: false, }
+    { people: [untex(org)], more: false, first_cite: untex(org), }
   } else {
     bib_authors(author, mode)
   }
@@ -415,6 +415,7 @@ fn Library::resolve_links(
         let authors : NameList = {
           people: book.authors,
           more: book.more_authors,
+          first_cite: book.first_cite,
         }
         entries[i] = { ..paper, container_authors: authors, }
       } else {

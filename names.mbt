@@ -134,9 +134,15 @@ fn family_2025(s : String) -> String {
 }
 
 ///|
-fn personal(family : String, given : String, mode : NameMode) -> String {
+/// Keep the short form while the surname boundary is still known. It is
+/// unsafe to infer it later from initials, particles or corporate names.
+fn personal(
+  family : String,
+  given : String,
+  mode : NameMode,
+) -> (String, String) {
   if han(family) || han(given) {
-    return family + given
+    return (family + given, family + given)
   }
   let surname = if mode == Legacy {
     upper_name(family)
@@ -144,7 +150,7 @@ fn personal(family : String, given : String, mode : NameMode) -> String {
     family_2025(family)
   }
   if mode == Pinyin {
-    return compact(surname + " " + given)
+    return (compact(surname + " " + given), surname)
   }
   let words = [surname]
   for
@@ -163,22 +169,24 @@ fn personal(family : String, given : String, mode : NameMode) -> String {
       words.push(initials.join("-"))
     }
   }
-  words.join(" ").trim().to_owned()
+  (words.join(" ").trim().to_owned(), surname)
 }
 
 ///|
-fn bib_name(raw : String, mode : NameMode) -> String {
+fn bib_name(raw : String, mode : NameMode) -> (String, String) {
   let s = untex(raw)
   if raw.has_prefix("{") && raw.has_suffix("}") {
-    return s
+    return (s, s)
   }
   let parts = s.split(",").map(x => x.trim().to_owned()).collect()
   if parts.length() >= 2 {
     let suffix = if parts.length() == 3 { " " + parts[1] } else { "" }
-    return personal(parts[0], parts[parts.length() - 1], mode) + suffix
+    let (full, short) = personal(parts[0], parts[parts.length() - 1], mode)
+    return (full + suffix, short)
   }
   if han(s) {
-    return s.replace_all(old=" ", new="")
+    let full = s.replace_all(old=" ", new="")
+    return (full, full)
   }
 
   // A protected multi-word surname remains one unit after the given names.
@@ -205,16 +213,26 @@ fn bib_name(raw : String, mode : NameMode) -> String {
 /// The delimiter is a word outside protected groups, e.g. {Research and Design}.
 fn bib_authors(raw : String, mode : NameMode) -> NameList {
   if raw == "" {
-    return { people: [], more: false, }
+    return { people: [], more: false, first_cite: "", }
   }
   let names : Array[String] = []
+  let mut first_cite = ""
+  fn append_name(raw : String) -> Unit {
+    let (name, short) = bib_name(raw, mode)
+    if name != "" {
+      if names.is_empty() {
+        first_cite = short
+      }
+      names.push(name)
+    }
+  }
   let buf = StringBuilder()
   let mut depth = 0
   let mut escape = false
   for word in compact(raw).split(" ") {
     if depth == 0 && word.to_lower() == "and" {
       if !buf.is_empty() {
-        names.push(bib_name(buf.to_string(), mode))
+        append_name(buf.to_string())
       }
       buf.reset()
     } else {
@@ -238,7 +256,7 @@ fn bib_authors(raw : String, mode : NameMode) -> NameList {
   let tail = buf.to_string()
   let more = !names.is_empty() && tail.to_lower() == "others"
   if tail != "" && !more {
-    names.push(bib_name(tail, mode))
+    append_name(tail)
   }
-  { people: names.filter(s => s != ""), more, }
+  { people: names, more, first_cite, }
 }

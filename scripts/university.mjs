@@ -10,11 +10,17 @@ const fixture = join(root,'examples/university')
 const engine = process.argv[2]
 assert.ok(['xelatex','tectonic'].includes(engine),'Expected: node scripts/university.mjs xelatex|tectonic [CLI]')
 const cli = resolve(process.argv[3] || join(root,'_build/js/release/build/cmd/gb7714/gb7714.js'))
-const sources = ['verified.bib','chapters.json'].map(f=>join(root,'examples',f))
-const keys = read(join(fixture,'keys.txt')).trim().split('\n')
+const examples = join(root,'examples')
+const byAuthor = ['zhong2014','zhou','doe-a','doe-b','turing1950']
 
-function test(cls,standard,biber=false) {
-  const sample = cls+(biber?'-biber':'')
+function test(cls,standard,mode='natbib') {
+  const biber = mode!=='natbib'
+  const authorYear = mode==='author-year'
+  const sample = cls+(biber?'-'+mode:'')
+  const sources = ['verified.bib','chapters.json'].map(f=>join(examples,f))
+  if (authorYear) sources.push(join(examples,'biblatex/peers.bib'))
+  const order = authorYear?join(examples,'biblatex/author-year.keys'):join(fixture,'keys.txt')
+  const keys = authorYear?byAuthor:read(order).trim().split('\n')
   console.log('Testing',sample,standard)
   const dir = mkdtempSync(join(tmpdir(),'gb7714-campus-'))
   try {
@@ -32,7 +38,8 @@ function test(cls,standard,biber=false) {
     }
     const tex = read(join(fixture,sample+'.tex'))
     writeFileSync(join(dir,'paper.tex'),'\\def\\GBEdition{'+standard+'}\n'+tex)
-    copyFileSync(join(fixture,'body.tex'),join(dir,'body.tex'))
+    const bodyFile = authorYear?'author-year-body.tex':'body.tex'
+    copyFileSync(join(fixture,bodyFile),join(dir,bodyFile))
     const compile = () => run(dir,engine,engine==='xelatex'
       ? ['-no-shell-escape','-halt-on-error','-interaction=nonstopmode','paper.tex']
       : ['--untrusted','-k','--keep-logs','--reruns','0',...(process.env.GB7714_TEX_OFFLINE?['-C']:[]),'paper.tex'])
@@ -46,13 +53,21 @@ function test(cls,standard,biber=false) {
     }
     const output = biber?'edition.bib':'refs.bbl'
     const args = [cli,...sources,'--standard',standard,'--format',biber?'biblatex':'bbl','--strict']
+    if (authorYear) args.push('--style','author-year')
     run(dir,process.execPath,[...args,'--aux','paper.aux','-o',output])
     const content = read(join(dir,output))
-    assert.equal(content,run(dir,process.execPath,[...args,'--order',join(fixture,'keys.txt')]))
-    assert.ok(content.includes('钟赛香，曲波，苏香燕，等.'))
-    assert.ok(content.includes('周南. 文献去重[M]//李林. 数字图书馆.'))
-    assert.ok(content.includes(standard==='2015'?'TURING A M.':'Turing A M.'))
-    assert.equal(content.includes('[2025-01-08]'),standard==='2015')
+    assert.equal(content,run(dir,process.execPath,[...args,'--order',order]))
+    if (authorYear) {
+      const author = standard==='2015'?'DOE J':'Doe J'
+      assert.ok(content.includes(author+', 2024a. River maps[M]'))
+      assert.ok(content.includes(author+', 2024b. Water maps[M]'))
+      assert.ok(content.includes('shortauthor = {{钟赛香等}}'))
+    } else {
+      assert.ok(content.includes('钟赛香，曲波，苏香燕，等.'))
+      assert.ok(content.includes('周南. 文献去重[M]//李林. 数字图书馆.'))
+      assert.ok(content.includes(standard==='2015'?'TURING A M.':'Turing A M.'))
+      assert.equal(content.includes('[2025-01-08]'),standard==='2015')
+    }
     if (biber) {
       run(dir,'biber',['paper'])
       const result = read(join(dir,'paper.bbl'))
@@ -74,21 +89,45 @@ function test(cls,standard,biber=false) {
     }
     assert.equal(run(dir,process.execPath,[...args,'--aux','paper.aux']),content)
     if (engine==='xelatex') {
-      const page = n => run(dir,'pdftotext',['-enc','UTF-8','-f',n,'-l',n,'-layout','paper.pdf','-']).replace(/\s/g,'')
-      const body = page('1')
-      const refs = page('2')
-      assert.ok(body.includes('中英文参考文献') && body.includes('7714') && body.includes(standard),body)
-      assert.deepEqual([...refs.matchAll(/\[(\d+)\]/g)].map(m=>m[1]),['1','2','3','4'],refs)
+      const page = n => run(dir,'pdftotext',['-enc','UTF-8','-f',n,'-l',n,'-layout','paper.pdf','-'])
+      const pages = process.env.GB7714_PDFIUM
+        ? JSON.parse(run(dir,'python',['-I',join(root,'scripts/pdf-pages.py'),process.env.GB7714_PDFIUM]))
+        : [page('1'),page('2')]
+      assert.equal(pages.length,2)
+      const [body,refs] = pages.map(s=>s.replace(/\s/g,''))
+      assert.ok(body.includes('7714') && body.includes(standard),body)
       assert.ok(refs.includes('地理学报') && refs.includes('数字图书馆'),refs)
       assert.ok(refs.includes(standard==='2015'?'TURINGAM':'TuringAM'),refs)
-      assert.equal(refs.includes('2025-01-08'),standard==='2015')
+      if (authorYear) {
+        // No expected name or year occurs literally in the fixture's prose.
+        const citations = body.replace(/[,，()（）]/g,'')
+        const doe = standard==='2015'?'DOE':'Doe'
+        const turing = standard==='2015'?'TURING':'Turing'
+        assert.equal(citations.split(doe+'2024b').length,3,body)
+        assert.ok(citations.includes(doe+'2024a') && citations.includes(turing+'1950'),body)
+        assert.ok(citations.includes('钟赛香等2014') && citations.includes('周南2024'),body)
+        assert.ok(citations.indexOf('2024b')<citations.indexOf('2024a'),body)
+        const markers = ['地理学报','文献去重','2024a.Rivermaps','2024b.Watermaps','Computingmachinery']
+        let position = -1
+        for (const marker of markers) {
+          const next = refs.indexOf(marker)
+          assert.ok(next>position,refs)
+          position=next
+        }
+        assert.doesNotMatch(refs,/\[\d+\]/)
+      } else {
+        assert.ok(body.includes('中英文参考文献'),body)
+        assert.deepEqual([...refs.matchAll(/\[(\d+)\]/g)].map(m=>m[1]),['1','2','3','4'],refs)
+        assert.equal(refs.includes('2025-01-08'),standard==='2015')
+      }
     }
     if (process.env.GB7714_PDF_DIR) {
       const dest = resolve(process.env.GB7714_PDF_DIR)
       mkdirSync(dest,{recursive:true})
       copyFileSync(join(dir,'paper.pdf'),join(dest,sample+'-'+standard+'.pdf'),constants.COPYFILE_EXCL)
     }
-    const summary = [version,biber?'Biber':'natbib',standard,'4 labels, 2 pages and stable reimport'].join(' · ')
+    const label = authorYear?'Biber author-year':biber?'Biber numeric':'natbib'
+    const summary = [version,label,standard,keys.length+' entries, 2 pages and stable reimport'].join(' · ')
     console.log(summary)
     if (process.env.GITHUB_ACTIONS) console.log('::notice::'+summary)
   } catch (error) {
@@ -105,7 +144,10 @@ try {
     for (const standard of ['2015','2025']) test(cls,standard)
   }
   if (engine==='xelatex') {
-    for (const standard of ['2015','2025']) test('thuthesis',standard,true)
+    for (const standard of ['2015','2025']) test('thuthesis',standard,'biber')
+    for (const cls of ['thuthesis','fduthesis']) {
+      for (const standard of ['2015','2025']) test(cls,standard,'author-year')
+    }
   }
 } catch (error) {
   reportFailure(error)
