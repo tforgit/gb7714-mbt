@@ -68,7 +68,17 @@ node bin/gb7714.cjs examples/research.json --standard 2025 --style author-year -
 node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/conference.bib examples/latex/symbols.json --order examples/latex/keys.txt --format bbl --standard 2025 --strict
 ```
 
-## 8. 重跑验证
+## 8. 核对中文论文与独立文献分区
+
+打开[两校的四份样张](university.md)，从第 1 页的重复引用回查第 2 页的四个标签。再运行下面的命令，检查仅选择第 1 分区时能否过滤其他分区的引用。去掉 `--refsection 1` 后，多分区应明确报错，避免误合并编号。
+
+```sh
+node bin/gb7714.cjs examples/verified.bib examples/chapters.json examples/conference.bib --aux examples/biblatex/sections.aux --refsection 1 --compare
+```
+
+具备相应 TeX 环境时再执行 `node scripts/biblatex.mjs bin/gb7714.cjs` 和 `node scripts/university.mjs xelatex bin/gb7714.cjs`，分别复验[Biber 数字书目](biblatex.md)和中文模板。
+
+## 9. 重跑验证
 
 ```sh
 node scripts/verify.mjs bin/gb7714.cjs

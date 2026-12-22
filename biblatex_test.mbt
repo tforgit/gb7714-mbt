@@ -68,6 +68,13 @@ test "reject broken biblatex syntax and never mix auxiliary dialects" {
     assert_eq(lib.diagnostics[0].source, "paper.aux:line 2")
   }
   assert_true(citations("\\citation{a}", refsection=0).has_errors())
+  assert_eq(
+    citations("\\abx@aux@cite{2147483648}{b}").diagnostics[0].code,
+    "aux-syntax",
+  )
+  assert_false(
+    citations("\\abx@aux@cite{2147483647}{b}", refsection=2147483647).has_errors(),
+  )
 }
 
 ///|

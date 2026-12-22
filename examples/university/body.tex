@@ -1,0 +1,41 @@
+\providecommand{\GBEdition}{2025}
+\begin{document}
+\mainmatter
+\chapter{中英文参考文献的版本核对}
+
+本例使用\TemplateName，按 GB/T 7714—\GBEdition{} 的顺序编码制生成文末书目。
+正文和样本由项目自行整理，仅用于测试引用与排版接口。
+
+\section{样本与引用次序}
+
+首先合并引用两篇期刊论文\cite{zhong2014,turing1950}。中文论文有五位作者，
+英文论文的作者包含两个名字首字母。两篇论文在源文件中的顺序与正文相反，
+因此可以核对书目究竟按哪一种次序编号。
+
+随后引用一篇中文图书章节\cite{zhou}和一篇在线英文章节\cite{river}。
+这两条模拟数据来自另一份文献库，分别用于核对编者、母书作者、
+出版项和引用日期。再次引用第一篇中文论文\cite{zhong2014}时，应沿用原编号。
+
+\section{核对方法}
+
+\begin{center}
+\begin{tabular}{lll}
+\hline
+核对项目 & 2015 版输出 & 2025 版输出 \\
+\hline
+英文期刊作者 & TURING A M & Turing A M \\
+在线章节引用日期 & 保留 & 省略 \\
+中文期刊作者 & 前三位及“等” & 前三位及“等” \\
+重复引用 & 沿用编号 1 & 沿用编号 1 \\
+\hline
+\end{tabular}
+\end{center}
+
+两版都应得到四条文献。核对时先读正文中的数字标签，
+再逐条比对文末的责任者和日期。切换标准只改变本例部分著录文字，
+不改变首次引用的次序。
+
+\backmatter
+\providecommand{\GBPrintReferences}{\IfFileExists{refs.bbl}{\input{refs.bbl}}{}}
+\GBPrintReferences
+\end{document}

@@ -2,7 +2,7 @@
 
 用 MoonBit 编写的离线参考文献工具库和 CLI。将 BibTeX 或 CSL-JSON 转换为 GB/T 7714—2015 或 2025 版常用中英文参考文献表，支持顺序编码与著者年两种体制，输出纯文本、Markdown 或顺序编码 LaTeX 书目。文献留在本地，运行时不联网。
 
-**0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。论文分章时，用 `--aux` 从传统 BibTeX 辅助文件获得引用顺序，再用 `--format bbl` 生成可读回 LaTeX 的书目。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
+**0.5.0 可以逐条核对换版影响。** 用 `--compare` 查看两版文字、位置和诊断的差异。用 `--aux` 从传统 BibTeX 或现代 biblatex 辅助文件取得引用顺序，按需选择分区。数字书目可导出为传统 .bbl 或交给 Biber 编译的排版副本。旧命令默认使用 2015 版，按新版交稿时加 `--standard 2025`。详见[标准差异和字段说明](docs/standards.md)。
 
 | 同一输入 | 默认 2015 | 选择 2025 |
 | --- | --- | --- |
@@ -12,6 +12,8 @@
 | 预印本与数据集 | 沿用原有未知类型提示 | 独立的 [PP/OL]、[DS/OL] 模板 |
 
 [三平台构建与测试](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml) · [LaTeX 工程](docs/latex.md) · [2015 版 PDF](examples/latex/previews/gb7714-2015.pdf) · [2025 版 PDF](examples/latex/previews/gb7714-2025.pdf)
+
+**中文论文实测**　[清华模板样张](examples/university/previews/thuthesis-2025.pdf)和[复旦模板样张](examples/university/previews/fduthesis-2025.pdf)各含一页正文和一页书目。用[两版对照及编译步骤](docs/university.md)检查重复引用、中文作者截断和日期变化。另有 [biblatex 分区与 Biber 示例](docs/biblatex.md)。验证范围限于示例所用的数字引用和书目接口。
 
 ## 快速复核四条真实书目和分章引用
 

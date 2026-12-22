@@ -235,6 +235,7 @@ fn biblatex_cite(s : String) -> (String, String)? {
   }
   if id.is_empty() ||
     id.length() > 10 ||
+    (id.length() == 10 && lex_order(id.to_owned(), "2147483647") > 0) ||
     (id.length() > 1 && id.has_prefix("0")) ||
     !id.iter().all(c => c.is_ascii_digit()) ||
     key.is_empty() ||

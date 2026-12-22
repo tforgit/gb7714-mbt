@@ -26,7 +26,7 @@ jobs:
             node: 22
           - os: windows-latest
             node: 24
-          - os: macos-15
+          - os: macos-26
             node: 26
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -76,6 +76,13 @@ jobs:
         run: |
           sudo apt-get install -y -qq --no-install-recommends texlive-bibtex-extra texlive-latex-extra biber poppler-utils
           node scripts/biblatex.mjs
+
+      - name: Verify Chinese university classes with XeLaTeX and Biber
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends texlive-xetex texlive-lang-chinese texlive-science texlive-publishers texlive-fonts-recommended lmodern poppler-data
+          node scripts/university.mjs xelatex
 
       - name: Compile both editions with native Windows pdfLaTeX
         if: runner.os == 'Windows'
