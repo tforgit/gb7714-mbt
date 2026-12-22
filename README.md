@@ -87,12 +87,13 @@ sh scripts/check.sh
 | --- | --- |
 | `FILE` | 一个或多个 UTF-8 文件，按 .bib 或 .json 后缀识别。标准输入 `-` 最多用一次 |
 | `--input bibtex\|csl` | 单文件时指定格式。多文件时仅用于 stdin 和未知后缀，这两者必须指定 |
-| `--aux PATH` | 从传统 BibTeX 辅助文件取得引用顺序。先列主文件，再用同一选项列出所需子文件 |
+| `--aux PATH` | 从传统 BibTeX 或 biblatex 辅助文件取得引用顺序。先列主文件，再列所需子文件 |
+| `--refsection N` | 选择 biblatex 文献分区，需与 `--aux` 同用 |
 | `--order PATH` | 按引用清单选取文献。每行一个键，`-` 表示从标准输入读取清单 |
 | `--compare` | 两版迁移对照。可用 text、markdown 或仅对照模式支持的 json |
 | `--standard 2015\|2025` | 默认保持 2015 版。显式选 2025 会同时切换姓名、字段检查和著录模板 |
 | `--style numeric\|author-year` | 默认顺序编码，可切换著者-出版年 |
-| `--format text\|markdown\|bbl` | 纯文本（默认）、转义后的 Markdown 或 LaTeX 顺序编码书目 |
+| `--format text\|markdown\|bbl\|biblatex` | 纯文本（默认）、Markdown、传统 LaTeX 书目或 Biber 输入副本 |
 | `-o PATH` / `--output PATH` | 默认 stdout。写文件时成功后替换目标普通文件，拒绝输入本身、硬链接别名和符号链接 |
 | `--report` / `--report-json` | 二选一，在 stderr 输出可读诊断或 JSON 数组 |
 | `--check` | 只检查，不输出正文，自动严格检查，不能与 `-o` 并用 |
@@ -138,7 +139,11 @@ moon run cmd/gb7714 -- examples/conference.bib examples/chapters.json --aux exam
 
 - 按 `\citation{key1,key2}` 出现顺序选取，重复键只列一次。`\citation{*}` 在当前位置按来源顺序插入尚未选取的全部记录。键区分大小写。
 - `\@input{chapter.aux}` 按主文件所在目录匹配显式提供的路径。主文件放在第一个 `--aux`，其他文件顺序不限。不自动访问任何文件，也不执行 TeX。缺少子文件、循环、未用子文件、重复通配符或引用行损坏时返回 1，拒绝部分输出。
-- 与 `--order` 二选一，可搭配 `--compare`。支持传统单行指令和行尾注释，不展开宏或多行指令，不支持 biblatex、Biber 或直接解析 .tex。库调用传 `aux=[{name: "main.aux", text: aux_text}]`。
+- 与 `--order` 二选一，可搭配 `--compare`。支持传统单行指令和行尾注释，不展开宏或多行指令，不直接解析 .tex。现代 biblatex 工程可使用下面的分区和导出功能。库调用传 `aux=[{name: "main.aux", text: aux_text}]`。
+
+### 使用 biblatex 和 Biber
+
+`--aux` 可读取 biblatex 的引用记录。遇到多个独立文献分区时用 `--refsection 1` 等逐个核对。原始文献库可以继续使用自己的 biblatex 样式。需要本工具的数字顺序书目时，用 `--format biblatex` 另存排版专用的 .bib，配合[随附驱动](examples/biblatex/gb7714-driver.tex)和真实 Biber 编译。该副本只含引用键、题名和排版文本，须保留原始数据。[分区示例、工作流和适用限制](docs/biblatex.md)。
 
 ### 把书目编译回论文
 

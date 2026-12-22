@@ -37,7 +37,7 @@ pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode paper.tex
 2. 用第一个 `--aux` 指定主文件，其余各自指定需要的分章。CLI 只读取显式列出的文件。使用完整路径或相对于工作目录的路径。LaTeX 中的包含路径相对于主辅助文件目录。
 3. 再编译两次，让 LaTeX 根据[thebibliography 与 bibitem](https://latexref.xyz/thebibliography.html)建立标签。不要同时运行 BibTeX 或 Biber 重写生成的文件。
 
-当前导出限定传统 LaTeX 顺序编码书目，字段以普通 UTF-8 文本输出并转义常见 TeX 特殊符号。示例选用西文记录以便基础 TeX 环境复现。中文排版需用户工程配置相应字体和引擎。未覆盖 biblatex 数据模型、自定义活动字符、完整数学排版或所有院校模板。工具不会执行论文源码。只应编译可信工程。
+当前导出限定传统 LaTeX 顺序编码书目，字段以普通 UTF-8 文本输出并转义常见 TeX 特殊符号。示例选用西文记录以便基础 TeX 环境复现。中文排版需用户工程配置相应字体和引擎。另提供[biblatex 数字书目驱动](biblatex.md)。未覆盖自定义活动字符、完整数学排版或所有院校模板。工具不会执行论文源码。只应编译可信工程。
 
 ## Windows 原生验证
 

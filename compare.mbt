@@ -35,14 +35,23 @@ pub fn compare_standards(
   style~ : Style = Numeric,
   order? : String,
   aux~ : Array[AuxFile] = [],
+  refsection? : Int32,
   order_name~ : String = "order",
 ) -> Comparison {
-  let old = parse_sources(sources, standard=Gb2015, order?, aux~, order_name~)
+  let old = parse_sources(
+    sources,
+    standard=Gb2015,
+    order?,
+    aux~,
+    refsection?,
+    order_name~,
+  )
   let current = parse_sources(
     sources,
     standard=Gb2025,
     order?,
     aux~,
+    refsection?,
     order_name~,
   )
   let result : Comparison = {

@@ -7,6 +7,7 @@ fn Library::select_order(
   aux : Array[AuxFile],
   name : String,
   links : Array[(Int32, String)],
+  refsection : Int32?,
 ) -> Library {
   let first : Map[String, Int32] = Map([])
   let conflicts : Map[String, String] = Map([])
@@ -55,7 +56,7 @@ fn Library::select_order(
       choose(raw.trim().to_owned(), "\{name}:line \{line}")
     }
   } else {
-    selected.read_aux(aux, lib.entries, choose)
+    selected.read_aux(aux, lib.entries, choose, refsection)
   }
   if seen.is_empty() && selected.diagnostics.is_empty() {
     selected.warn(name, "", "order-empty", "引用清单为空")

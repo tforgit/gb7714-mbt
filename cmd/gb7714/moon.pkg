@@ -1,6 +1,7 @@
 import {
   "tforgit/gb7714" @gb,
   "moonbitlang/core/env",
+  "moonbitlang/core/string",
 }
 
 pkgtype(kind: "executable")

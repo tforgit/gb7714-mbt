@@ -10,9 +10,11 @@ fn help() -> String {
     #|  --standard 2015|2025        选择著录标准，默认 2015，影响解析、校验与输出
     #|  --input bibtex|csl          单文件指定格式，多文件中用于 - 和未知后缀
     #|  --aux PATH                  按 LaTeX 辅助文件选取文献，先主文件，再显式提供各子文件
+    #|  --refsection N              选择 biblatex 独立文献分区（配合 --aux）
     #|  --order PATH                仅著录清单中的键，每行一个，顺序编码按首次出现编号
     #|  --style numeric|author-year 顺序编码制（默认）或著者-出版年制
     #|  --format text|markdown|bbl  纯文本（默认）、Markdown 或 LaTeX 顺序编码书目
+    #|  --format biblatex           生成供 Biber 与随附数字驱动读取的 .bib
     #|  -o, --output PATH           写入文件，默认输出到 stdout
     #|  --report                    在 stderr 输出诊断
     #|  --report-json               在 stderr 输出 JSON 诊断数组
@@ -62,7 +64,8 @@ fn run(args : Array[String]) -> Int32 {
   let mut format : @gb.Format = Text
   let mut compare = false
   let mut compare_json = false
-  let mut bbl = false
+  let mut tex_format = ""
+  let mut refsection : Int32? = None
   let mut report = false
   let mut json = false
   let mut strict = false
@@ -92,6 +95,7 @@ fn run(args : Array[String]) -> Int32 {
       "--standard"
       | "--style"
       | "--format"
+      | "--refsection"
       | "--aux"
       | "--order"
       | "--input"
@@ -114,8 +118,22 @@ fn run(args : Array[String]) -> Int32 {
           }
           ("--style", "numeric") => style = Numeric
           ("--style", "author-year") => style = AuthorYear
-          ("--format", "text" | "markdown" | "json" | "bbl") => {
-            bbl = value == "bbl"
+          ("--refsection", _) => {
+            if refsection is Some(_) ||
+              !value.iter().all(c => c.is_ascii_digit()) {
+              return usage("--refsection 仅可指定一次非负整数")
+            }
+            let id = @string.parse_int(value, radix=10) catch {
+              _ => return usage("--refsection 超出整数范围")
+            }
+            refsection = Some(id)
+          }
+          ("--format", "text" | "markdown" | "json" | "bbl" | "biblatex") => {
+            tex_format = if value == "bbl" || value == "biblatex" {
+              value
+            } else {
+              ""
+            }
             compare_json = value == "json"
             format = if value == "markdown" { Markdown } else { Text }
           }
@@ -161,9 +179,12 @@ fn run(args : Array[String]) -> Int32 {
       "--compare 已包含两版诊断，不可与 --standard、--check、--strict 或报告选项并用",
     )
   }
-  if bbl && (compare || style != Numeric) {
+  if refsection is Some(_) && aux_files.is_empty() {
+    return usage("--refsection 需要 --aux")
+  }
+  if tex_format != "" && (compare || style != Numeric) {
     return usage(
-      "--format bbl 仅支持顺序编码，不可与 --compare 并用",
+      "--format bbl 或 biblatex 仅支持顺序编码，不可与 --compare 并用",
     )
   }
   if compare_json && !compare {
@@ -259,6 +280,7 @@ fn run(args : Array[String]) -> Int32 {
       style~,
       order?,
       aux~,
+      refsection?,
       order_name=order_file,
     )
     let rendered = if compare_json {
@@ -277,12 +299,18 @@ fn run(args : Array[String]) -> Int32 {
     standard~,
     order?,
     aux~,
+    refsection?,
     order_name=order_file,
   )
-  // Check BBL-specific invariants before opening any destination, including
+  // Check TeX-specific invariants before opening any destination, including
   // for --check. Parsing diagnostics are already present in the library.
-  let bbl_output = if bbl && !lib.has_errors() {
-    match lib.render_bbl() {
+  let tex_output = if tex_format != "" && !lib.has_errors() {
+    let rendered = if tex_format == "bbl" {
+      lib.render_bbl()
+    } else {
+      lib.render_biblatex()
+    }
+    match rendered {
       Ok(text) => text
       Err(d) => {
         lib.diagnostics.push(d)
@@ -309,8 +337,8 @@ fn run(args : Array[String]) -> Int32 {
   deliver(
     inputs,
     output,
-    if bbl {
-      bbl_output
+    if tex_format != "" {
+      tex_output
     } else {
       lib.render(style~, format~)
     },

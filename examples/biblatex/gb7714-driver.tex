@@ -1,0 +1,8 @@
+% The generated .bib is a presentation copy. Do not replace a source library.
+% With standard numeric, Biber and LaTeX manage citation labels and hyperlinks.
+\DeclareFieldFormat{usera}{#1}
+\DeclareBibliographyDriver{misc}{%
+  \usebibmacro{begentry}%
+  \printfield{usera}%
+  \usebibmacro{finentry}}
+\renewcommand*{\finentrypunct}{}

@@ -23,9 +23,16 @@ pub fn parse_sources(
   standard~ : StandardVersion = Gb2015,
   order? : String,
   aux~ : Array[AuxFile] = [],
+  refsection? : Int32,
   order_name~ : String = "order",
 ) -> Library {
   let lib : Library = { standard, entries: [], diagnostics: [], }
+  if refsection is Some(n) && (n < 0 || aux.is_empty()) {
+    lib.warn(
+      "input", "", "aux-section", "refsection 必须非负且与辅助文件一起使用",
+    )
+    return lib
+  }
   if order is Some(_) && !aux.is_empty() {
     lib.warn("input", "", "aux-file", "不能同时指定清单和辅助文件")
     return lib
@@ -61,6 +68,7 @@ pub fn parse_sources(
         aux[0].name
       },
       links,
+      refsection,
     )
   } else {
     lib

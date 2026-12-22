@@ -1,0 +1,14 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{edition.bib}
+\input{gb7714-driver.tex}
+\begin{document}
+\raggedright
+\section*{Numeric citations with biblatex and Biber}
+The first citation refers to a journal article~\cite{turing1950}.
+Two different sources are cited together~\cite{river,paper-b}.
+The chapter is cited again~\cite{river}. One additional paper
+is included without an in-text label.\nocite{paper-a}
+The last item tests punctuation~\cite{audit_5}.
+\printbibliography
+\end{document}

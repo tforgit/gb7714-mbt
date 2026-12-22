@@ -6,13 +6,13 @@ import {
 }
 
 // Values
-pub fn compare_standards(Array[Source], style? : Style, order? : String, aux? : Array[AuxFile], order_name? : String) -> Comparison
+pub fn compare_standards(Array[Source], style? : Style, order? : String, aux? : Array[AuxFile], refsection? : Int32, order_name? : String) -> Comparison
 
 pub fn parse_bibtex(String, standard? : StandardVersion) -> Library
 
 pub fn parse_csl(String, standard? : StandardVersion) -> Library
 
-pub fn parse_sources(Array[Source], standard? : StandardVersion, order? : String, aux? : Array[AuxFile], order_name? : String) -> Library
+pub fn parse_sources(Array[Source], standard? : StandardVersion, order? : String, aux? : Array[AuxFile], refsection? : Int32, order_name? : String) -> Library
 
 // Errors
 
@@ -107,6 +107,7 @@ pub struct Library {
 pub fn Library::has_errors(Self) -> Bool
 pub fn Library::render(Self, style? : Style, format? : Format) -> String
 pub fn Library::render_bbl(Self) -> Result[String, Diagnostic]
+pub fn Library::render_biblatex(Self) -> Result[String, Diagnostic]
 
 pub struct NameList {
   people : Array[String]

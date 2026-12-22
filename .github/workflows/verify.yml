@@ -70,6 +70,13 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends texlive-latex-base
           node scripts/latex.mjs pdflatex
 
+      - name: Verify biblatex and Biber in both editions
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get install -y -qq --no-install-recommends texlive-bibtex-extra texlive-latex-extra biber poppler-utils
+          node scripts/biblatex.mjs
+
       - name: Compile both editions with native Windows pdfLaTeX
         if: runner.os == 'Windows'
         shell: pwsh

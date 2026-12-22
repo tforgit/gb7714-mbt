@@ -329,6 +329,31 @@ try {
   const duplicateBbl = run([...opts,bib,bib,'--report-json','-o',dest],1)
   assert.equal(JSON.parse(duplicateBbl.stderr).at(-1).code,'bbl-duplicate')
   assert.equal(read(dest),saved)
+  const sections = [...project,'--aux','examples/biblatex/sections.aux']
+  const partitionError = run([...sections,'--report-json','-o',dest],1)
+  assert.equal(JSON.parse(partitionError.stderr)[0].code,'aux-section')
+  assert.equal(read(dest),saved)
+  const only = run([...sections,'--refsection','1','--strict'])
+  assert.equal(only.stdout,ordered.split('\n').slice(0,2).join('\n')+'\n')
+  const first = run([...sections,'--refsection','0','--compare','--format','json'])
+  assert.deepEqual(JSON.parse(first.stdout).differences.map(d=>d.key),['turing1950'])
+  assert.equal(JSON.parse(run([...sections,'--refsection','8','--report-json'],1).stderr)[0].code,'aux-section')
+  for (const args of [[bib,'--refsection','0'],[...sections,'--refsection','0','--refsection','1'],
+    [...sections,'--refsection','A'],[...sections,'--refsection','999999999999999'],
+    [bib,'--format','biblatex','--compare'],[bib,'--format','biblatex','--style','author-year']]) run(args,2)
+  for (const standard of ['2015','2025']) {
+    const args = [...project,'--standard',standard,'--format','biblatex','--strict']
+    const keys = read('examples/latex/keys.txt').trim().split('\n')
+    const auxText = keys.map(k=>'\\abx@aux@cite{0}{'+k+'}\n\\abx@aux@segm{0}{0}{'+k+'}').join('\r\n')
+    const produced = run([...args,'--aux','-'],0,auxText).stdout
+    const expected = read('examples/latex/expected-'+standard+'.bbl')
+    assert.deepEqual([...produced.matchAll(/^@misc\{([^,]+),/gm)].map(m=>m[1]),keys)
+    assert.deepEqual([...produced.matchAll(/^  usera = \{(.+)\}$/gm)].map(m=>m[1]),
+      [...expected.matchAll(/^\\bibitem\{[^}]+\} (.+)$/gm)].map(m=>m[1]))
+    assert.equal(run([...args,'--order','examples/latex/keys.txt']).stdout,produced)
+  }
+  run(['-','--input','csl','--format','biblatex','-o',dest],1,malformed)
+  assert.equal(read(dest),saved)
   console.log('CLI OK · '+checks+' runs · 20 legacy + 14 GB 2025 paired records · 2 inputs × 2 styles')
 } finally {
   rmSync(tmp,{recursive:true,force:true})

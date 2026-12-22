@@ -27,6 +27,21 @@ fn latex_text(text : String) -> String {
 /// Never rewrite a key: it must agree with the document and be unambiguous.
 /// Parsing errors block export even when the library recovered some entries.
 pub fn Library::render_bbl(lib : Library) -> Result[String, Diagnostic] {
+  lib.tex_export(false)
+}
+
+///|
+/// Biber input for the bundled numeric driver, not Biber's private .bbl.
+/// The title remains searchable; usera holds this edition's typeset text.
+pub fn Library::render_biblatex(lib : Library) -> Result[String, Diagnostic] {
+  lib.tex_export(true)
+}
+
+///|
+fn Library::tex_export(
+  lib : Library,
+  biblatex : Bool,
+) -> Result[String, Diagnostic] {
   for d in lib.diagnostics {
     if d.is_error() {
       return Err(d)
@@ -43,7 +58,10 @@ pub fn Library::render_bbl(lib : Library) -> Result[String, Diagnostic] {
   }
   let seen : Map[String, String] = Map([])
   let width = "9".repeat(count.to_string().length())
-  let lines = ["\\begin{thebibliography}{\{width}}"]
+  let lines : Array[String] = []
+  if !biblatex {
+    lines.push("\\begin{thebibliography}{\{width}}")
+  }
   for e in lib.entries {
     let key = e.key
     let source = e.source
@@ -78,8 +96,17 @@ pub fn Library::render_bbl(lib : Library) -> Result[String, Diagnostic] {
       "",
       lib.standard == Gb2025,
     )
-    lines.push("\\bibitem{\{key}} " + latex_text(body))
+    if biblatex {
+      lines.push("@misc{" + key + ",")
+      lines.push("  title = {{" + latex_text(e.field("title")) + "}},")
+      lines.push("  usera = {" + latex_text(body) + "}")
+      lines.push("}")
+    } else {
+      lines.push("\\bibitem{\{key}} " + latex_text(body))
+    }
   }
-  lines.push("\\end{thebibliography}")
+  if !biblatex {
+    lines.push("\\end{thebibliography}")
+  }
   Ok(lines.join("\n"))
 }
