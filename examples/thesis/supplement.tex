@@ -2,6 +2,7 @@
 % Some classes open an appendix section (and set a label prefix) themselves.
 \ifnum\value{refsection}=0\relax
   \newrefsection[refs/section-3.bib]
+  \ifdefined\GBAppendixContext\GBAppendixContext\fi
 \fi
 \section{复核步骤}
 按照表~\ref{tab:counts}~的最后一行，先核对中文图书章节\GBcite{zhou}，

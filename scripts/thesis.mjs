@@ -25,14 +25,26 @@ function checkBiber(dir,byYear) {
     .filter(m=>m[2].includes('\\entry{'))
   assert.deepEqual(groups.map(m=>Number(m[1])),[1,2,3])
   for (const [i,group] of groups.entries()) {
-    const entries = [...group[2].matchAll(/\\entry\{([^}]+)\}/g)].map(m=>m[1])
-    assert.deepEqual(entries,(byYear?sorted:keys)[i])
-    const suffix = [...group[2].matchAll(/\\field\{extradate\}\{(\d+)\}/g)].map(m=>m[1])
-    assert.deepEqual(suffix,byYear && !i?['1','2']:[])
+    // A single refsection can have several views. In particular, thuthesis
+    // emits both the default and the prefixed appendix context. Validate
+    // every list separately so true duplicates within a list still fail.
+    const lists = [...group[2].matchAll(/\\datalist\[entry\]\{([^}]+)\}([\s\S]*?)\\enddatalist/g)]
+    const contexts = new Set()
+    const expected = (byYear?sorted:keys)[i]
+    assert.ok(lists.length,'Missing entry list for section '+group[1])
+    for (const [,context,body] of lists) {
+      assert.ok(!contexts.has(context),'Duplicate Biber context '+context)
+      contexts.add(context)
+      const entries = [...body.matchAll(/\\entry\{([^}]+)\}/g)].map(m=>m[1])
+      assert.deepEqual(entries,expected,'Unexpected entries for section '+group[1]+' in '+context)
+      const suffix = [...body.matchAll(/\\field\{extradate\}\{(\d+)\}/g)].map(m=>m[1])
+      assert.deepEqual(suffix,byYear && !i?['1','2']:[])
+    }
+    assert.equal((group[2].match(/\\entry\{/g)||[]).length,expected.length*lists.length)
   }
 }
 
-function checkPages(dir,standard,byYear) {
+function checkPages(dir,standard,byYear,cls) {
   const pages = process.env.GB7714_PDFIUM
     ? JSON.parse(run(dir,process.env.GB7714_PYTHON || 'python',
       ['-I',join(root,'scripts/pdf-pages.py'),process.env.GB7714_PDFIUM]))
@@ -52,6 +64,9 @@ function checkPages(dir,standard,byYear) {
     prev = page
     const [body,refs] = normalized[page].split(title)
     const expected = (byYear?sorted:keys)[i]
+    for (const key of Object.keys(markers)) {
+      assert.equal(refs.split(markers[key]).length-1,expected.includes(key)?1:0,refs)
+    }
     const observed = Object.keys(markers).filter(k=>refs.includes(markers[k]))
       .sort((a,b)=>refs.indexOf(markers[a])-refs.indexOf(markers[b]))
     assert.deepEqual(observed,expected,refs)
@@ -73,9 +88,9 @@ function checkPages(dir,standard,byYear) {
       if (i===1) assert.ok(refs.includes('2024.Watermaps'),refs)
       if (i) assert.doesNotMatch(body+refs,/2024[a-z]/)
     } else {
-      // Newer thuthesis versions may add the appendix prefix to both sides.
+      // Both the citation and bibliography must use the class prefix.
       const labels = s=>[...s.matchAll(/\[((?:A\.)?\d+)\]/g)].map(m=>m[1])
-      const prefix = i===2 && refs.includes('[A.1]')?'A.':''
+      const prefix = i===2 && cls==='thuthesis'?'A.':''
       const numbered = expected.map((_,j)=>prefix+(j+1))
       assert.deepEqual(labels(refs),numbered,refs)
       assert.deepEqual(labels(body),i?numbered:[...numbered,'1'],body)
@@ -127,7 +142,7 @@ function test(cls,standard,style) {
     const log = checkPaper(dir)
     const version = log.split('\n').find(s=>s.startsWith('Document Class: '+cls+' '))
     assert.ok(version,'Missing class identity')
-    const pages = checkPages(dir,standard,byYear)
+    const pages = checkPages(dir,standard,byYear,cls)
     generate('recheck')
     for (const file of ['index.json',...manifest.sections.map(s=>s.file)]) {
       assert.equal(read(join(dir,'recheck',file)),read(join(dir,'refs',file)))
