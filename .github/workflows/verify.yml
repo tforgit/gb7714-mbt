@@ -62,27 +62,28 @@ jobs:
           sh scripts/check.sh
           sh scripts/demo.sh
 
-      - name: Compile both editions in a real LaTeX project
+      - name: Install TeX, Chinese classes, Biber and PDF tools
         if: runner.os == 'Linux'
         shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq --no-install-recommends texlive-latex-base
-          node scripts/latex.mjs pdflatex
+          # xeCJKfntef needs ulem.sty even in minimal TeX Live installs.
+          sudo apt-get install -y -qq --no-install-recommends \
+            texlive-latex-base texlive-latex-extra texlive-bibtex-extra biber \
+            texlive-xetex texlive-lang-chinese texlive-science texlive-publishers \
+            texlive-plain-generic texlive-fonts-recommended lmodern poppler-utils poppler-data
+
+      - name: Compile both editions in a real LaTeX project
+        if: runner.os == 'Linux'
+        run: node scripts/latex.mjs pdflatex
 
       - name: Verify biblatex and Biber in both editions
         if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          sudo apt-get install -y -qq --no-install-recommends texlive-bibtex-extra texlive-latex-extra biber poppler-utils
-          node scripts/biblatex.mjs
+        run: node scripts/biblatex.mjs
 
       - name: Verify Chinese university classes with XeLaTeX and Biber
         if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          sudo apt-get install -y -qq --no-install-recommends texlive-xetex texlive-lang-chinese texlive-science texlive-publishers texlive-fonts-recommended lmodern poppler-data
-          node scripts/university.mjs xelatex
+        run: node scripts/university.mjs xelatex
 
       - name: Compile both editions with native Windows pdfLaTeX
         if: runner.os == 'Windows'

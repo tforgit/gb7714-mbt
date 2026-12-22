@@ -88,7 +88,12 @@ function test(cls,standard,biber=false) {
       mkdirSync(dest,{recursive:true})
       copyFileSync(join(dir,'paper.pdf'),join(dest,sample+'-'+standard+'.pdf'),constants.COPYFILE_EXCL)
     }
-    console.log(version,'·',standard,'· 4 labels, 2 pages and stable reimport')
+    const summary = [version,biber?'Biber':'natbib',standard,'4 labels, 2 pages and stable reimport'].join(' · ')
+    console.log(summary)
+    if (process.env.GITHUB_ACTIONS) console.log('::notice::'+summary)
+  } catch (error) {
+    error.message = sample+' '+standard+' · '+error.message
+    reportFailure(error)
   } finally {
     rmSync(dir,{recursive:true,force:true})
   }

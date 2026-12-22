@@ -18,7 +18,7 @@ node bin/gb7714.cjs examples/verified.bib examples/chapters.json --order example
 
 ## 重新编译
 
-准备 XeLaTeX、ctex、Fandol、Latin Modern、两份文档类及其依赖、natbib、biblatex、Biber 和 Poppler 的 pdftotext。Linux 安装清单见[工作流](../.github/workflows/verify.yml)。在源码根目录先执行 `moon build --release` 和 `node scripts/university.mjs xelatex`。作品包可直接运行下面的命令。
+准备 XeLaTeX、ctex、Fandol、Latin Modern、两份文档类及其依赖、natbib、biblatex、Biber 和 Poppler 的 pdftotext。采用精简安装时还需确认 ulem.sty 可用，Ubuntu 可安装 [texlive-plain-generic](https://packages.ubuntu.com/noble/all/texlive-plain-generic/filelist)。Linux 安装清单见[工作流](../.github/workflows/verify.yml)。在源码根目录先执行 `moon build --release` 和 `node scripts/university.mjs xelatex`。作品包可直接运行下面的命令。
 
 ```sh
 node scripts/university.mjs xelatex bin/gb7714.cjs

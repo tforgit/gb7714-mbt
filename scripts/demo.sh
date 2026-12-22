@@ -58,3 +58,10 @@ for style in author-year numeric; do
   done
 done
 cat "$out"
+
+printf '\n在两校样例中，四条记录换版后应保留编号。\n'
+node "$cli" examples/verified.bib examples/chapters.json --order examples/university/keys.txt --compare
+printf '\n独立核对 biblatex 分区 1，只保留 river 和 paper-b。\n'
+node "$cli" examples/verified.bib examples/chapters.json examples/conference.bib --aux examples/biblatex/sections.aux --refsection 1 --strict > "$out"
+head -n 2 examples/ordered.txt | diff -u - "$out"
+cat "$out"

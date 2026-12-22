@@ -10,15 +10,32 @@
 | --- | --- | --- |
 | `moon fmt --check` | 通过 | 格式一致 |
 | `moon check --deny-warn` | 通过，零警告 | 源码与接口类型 |
-| `moon test` | 95/95 | JS 调试构建 |
-| `moon test --release` | 95/95 | JS 优化构建 |
-| `moon test . --target wasm-gc` | 94/94 | 核心库，跳过依赖 JS ICU 的拼音测试 |
+| `moon test` | 100/100 | JS 调试构建 |
+| `moon test --release` | 100/100 | JS 优化构建 |
+| `moon test . --target wasm-gc` | 99/99 | 核心库，跳过依赖 JS ICU 的拼音测试 |
 | `moon build --release` | 通过 | 生成 JS 命令行程序 |
-| `node scripts/verify.mjs` | 147/147 次 CLI 调用符合预期 | 输出、诊断、退出码与文件保护 |
+| `node scripts/verify.mjs` | 162/162 次 CLI 调用符合预期 | 输出、诊断、退出码与文件保护 |
 
 发布包直接运行 `node scripts/verify.mjs bin/gb7714.cjs` 即可复测 CLI。各构建重复执行同一组用例，不能将构建次数累加为独立测试数。
 
-## 真实工程与跨平台复验
+## 中文模板、分区与原生 TeX 编译
+
+[构建记录](https://github.com/tforgit/gb7714-mbt/actions/runs/50970595269)对应 9b70713。运行器分别检出源码并构建，[最新运行](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml)可按提交核对。
+
+| 环境 | 验证内容 |
+| --- | --- |
+| [Windows / Node 24](https://github.com/tforgit/gb7714-mbt/actions/runs/50970595269/job/157354756228) | 原生 PowerShell 校验 TinyTeX 安装包后解压。用 pdfLaTeX 生成两版单页西文 PDF，逐一检查五个编号、缺章保护和回读。未在 Windows 验证 Biber 或中文模板 |
+| [macOS 26 / Node 26](https://github.com/tforgit/gb7714-mbt/actions/runs/50970595269/job/157354755710) | 独立源码构建、JS、Wasm-GC、CLI 及演示 |
+| 本地 macOS arm64 | Tectonic 0.17.0 离线复编两校各两版 natbib 工程。另用 biblatex 3.17 首次编译[分区样例](examples/biblatex/sections.tex)，两个分区分别导出 1 条和 2 条，与手写样例一致 |
+| [Ubuntu / Node 22](https://github.com/tforgit/gb7714-mbt/actions/runs/50969490112/job/157351122769) | 9730621 的 pdfLaTeX 和真实 Biber 通过。两版各 5 条，核对书目键、全文、合并引用、百分号、井号、日期和 PDF 数字标签 |
+
+**样张复验**　[四份中文 PDF](docs/university.md)分别使用 thuthesis 7.2.4 和 fduthesis 0.9a。每份两页，以手写清单核对实际 .aux 生成的书目与四个 natbib 标签。渲染后逐页查看，另以 PDFium 和 pdfplumber 提取中文标题、刊名、母书名及编号，检查 Turing 姓氏与访问日期。旧版 fduthesis 0.7e 的 ctex 版本检查曾中断编译，改用同一发行包的 0.9a 类和定义文件，提前传入 natbib 数字选项。未修改第三方类。
+
+**Linux 依赖**　9b70713 的 XeLaTeX 步骤因缺少 ulem.sty 中止。工作流补入 texlive-plain-generic，并合并安装步骤。每个模板与版本分别报告编译结果，任一失败都会使任务失败。
+
+**新增边界**　[五项 MoonBit 测试](biblatex_test.mbt)检查分区独立性、重复键、全库标记、两种辅助指令混用、超范围分区号及排版数据转义。对上一版 aa02d48 原有 147 次 CLI 调用重跑通过。新检查包含歧义分区时的文件保护。导出驱动仅覆盖顺序编码，模板验证限于自建正文的引用与书目。
+
+## 首轮真实工程与跨平台复验（历史记录）
 
 [公开测试记录](https://github.com/tforgit/gb7714-mbt/actions/runs/50852113971)对应 e816631，验证 0.5.0 的书目导出与路径修复。[后续运行](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml)按提交保留结果。工作流分别安装 MoonBit 与 Node，检出、构建、运行全部测试和演示，无需共用预编译文件。
 
@@ -33,11 +50,11 @@
 
 **编译回读**　[四项核心测试](bbl_test.mbt)覆盖编号宽度、两个版本、非法和重复键、文本转义及不完整输入。无 TeX 时 CLI 仍核对两版书目全文、严格检查与目标保护。[真实工程脚本](scripts/latex.mjs)在全新目录内按每版三次编译运行。核对五个编号、书目原文、缺章退出码和旧文件保留、最终日志、PDF 文件头以及再次生成书目的稳定性。缺章试验在磁盘上保留未授权自动读取的章节文件。具体步骤见[工程说明](docs/latex.md)。
 
-**版面**　脚本只编译仓库内受控的 TeX 样例。两份随包样张为 Tectonic 本地输出，均为 A4 单页，另以页面渲染与文本提取复核。不同引擎和字体可能产生不同的排版与 PDF 字节。三平台矩阵只覆盖列出的组合，Windows 上未运行 TeX 编译，也未验证中文排版或院校模板。
+**版面**　脚本只编译仓库内受控的 TeX 样例。两份随包样张为 Tectonic 本地输出，均为 A4 单页，另以页面渲染与文本提取复核。不同引擎和字体可能产生不同的排版与 PDF 字节。该轮 Windows 仅覆盖源码和 CLI。本轮新增的原生 pdfLaTeX 编译和中文模板验证范围见上方记录。
 
 ## 核心库覆盖率
 
-执行 `moon coverage analyze -p tforgit/gb7714 -- -f full_summary`，命中 1627/1658 个插桩点，约 98.13%。统计限于 JS 目标的核心包，不计 CLI、Node.js 文件操作或 Wasm-GC 专用分支。插桩点覆盖率不能说明所有文种和著录细则均正确。
+执行 `moon coverage analyze -p tforgit/gb7714 -- -f full_summary`，命中 1699/1730 个插桩点，约 98.21%。统计限于 JS 目标的核心包，不计 CLI、Node.js 文件操作或 Wasm-GC 专用分支。插桩点覆盖率不能说明所有文种和著录细则均正确。
 
 | 模块 | 命中 / 总数 |
 | --- | --- |
@@ -47,13 +64,13 @@
 | 姓名与转义 | 190 / 198 |
 | 著录与排序 | 334 / 340 |
 | 诊断 | 89 / 89 |
-| 多来源导入 | 29 / 29 |
+| 多来源导入 | 32 / 32 |
 | 引用清单 | 44 / 44 |
 | 2025 版规则 | 148 / 149 |
 | DOI 识别与解码 | 95 / 99 |
-| 分章辅助文件 | 97 / 99 |
+| 分章与 biblatex 辅助文件 | 150 / 152 |
 | 版本对照 | 47 / 47 |
-| LaTeX 书目 | 45 / 48 |
+| LaTeX 与 Biber 输入导出 | 61 / 64 |
 
 ## 验收覆盖
 

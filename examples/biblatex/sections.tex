@@ -1,0 +1,12 @@
+% First pass fixture. Compare the actual .aux against sections.aux.
+\documentclass{article}
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{edition.bib}
+\begin{document}
+A journal article in the main text~\cite{turing1950}.
+\newpage
+\begin{refsection}
+A chapter and a conference paper~\cite{river,paper-b}.
+The chapter is cited again~\cite{river}.
+\end{refsection}
+\end{document}

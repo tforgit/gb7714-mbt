@@ -9,6 +9,27 @@ const cli = resolve(process.argv[2] || join(root,'_build/js/release/build/cmd/gb
 const sources = ['verified.bib','chapters.json','conference.bib','latex/symbols.json'].map(f=>join(root,'examples',f))
 const keys = read(join(root,'examples/latex/keys.txt')).trim().split('\n')
 
+// A previous fixture may go stale as biblatex evolves. Compare how the CLI
+// sees the live .aux and the hand-written one, ignoring unrelated metadata.
+function testSections() {
+  const dir = mkdtempSync(join(tmpdir(),'gb7714-sections-'))
+  try {
+    const fixture = join(root,'examples/biblatex')
+    copyFileSync(join(fixture,'sections.tex'),join(dir,'paper.tex'))
+    writeFileSync(join(dir,'edition.bib'),'')
+    run(dir,'pdflatex',['-no-shell-escape','-halt-on-error','-interaction=nonstopmode','paper.tex'])
+    for (const [id,expected] of [['0',['turing1950']],['1',['river','paper-b']]]) {
+      const args = [cli,...sources,'--refsection',id,'--format','biblatex','--strict','--aux']
+      const live = run(dir,process.execPath,[...args,'paper.aux'])
+      assert.equal(live,run(dir,process.execPath,[...args,join(fixture,'sections.aux')]))
+      assert.deepEqual([...live.matchAll(/^@misc\{([^,]+),/gm)].map(m=>m[1]),expected)
+    }
+    console.log('Live biblatex sections 0 and 1 agree with separate key lists')
+  } finally {
+    rmSync(dir,{recursive:true,force:true})
+  }
+}
+
 function test(standard) {
   const dir = mkdtempSync(join(tmpdir(),'gb7714-biber-'))
   try {
@@ -47,6 +68,7 @@ function test(standard) {
 
 try {
   console.log(run(root,'biber',['--version']).trim())
+  testSections()
   for (const standard of ['2015','2025']) test(standard)
 } catch (error) {
   reportFailure(error)
