@@ -56,11 +56,13 @@ for (const standard of ['2015','2025']) {
     compile()
     const log = read(join(cwd,'paper.log'))
     assert.doesNotMatch(log,/undefined (?:references|citations)|citation .*undefined|multiply defined|missing character|overfull|rerun to get cross-references/i)
+    assert.match(log,/Output written on paper\.(pdf|xdv) \(1 page[,)]/)
     const finalAux = read(join(cwd,'paper.aux'))
     const labels = [...finalAux.matchAll(/\\bibcite\{([^}]+)\}\{(\d+)\}/g)].map(m=>[m[1],Number(m[2])])
     assert.deepEqual(labels,keys.map((key,i)=>[key,i+1]))
     const pdf = readFileSync(join(cwd,'paper.pdf'))
     assert.equal(pdf.subarray(0,5).toString(),'%PDF-')
+    assert.ok(pdf.subarray(-128).toString('latin1').trimEnd().endsWith('%%EOF'))
     // Reimport LaTeX's new .aux including the generated \bibcite directives.
     assert.equal(run(cwd,process.execPath,args).stdout,expected)
     if (process.env.GB7714_PDF_DIR) {

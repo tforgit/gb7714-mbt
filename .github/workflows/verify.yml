@@ -69,3 +69,21 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq --no-install-recommends texlive-latex-base
           node scripts/latex.mjs pdflatex
+
+      - name: Compile both editions with native Windows pdfLaTeX
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $bundle = Join-Path $env:RUNNER_TEMP 'tinytex.exe'
+          $dest = Join-Path $env:RUNNER_TEMP 'tinytex-portable'
+          $url = 'https://github.com/rstudio/tinytex-releases/releases/download/v2026.12.04/TinyTeX-1-windows-v2026.12.04.exe'
+          curl.exe -fsSL --retry 3 -o $bundle $url
+          if ($LASTEXITCODE -ne 0) { throw 'TinyTeX download failed' }
+          if ((Get-FileHash $bundle -Algorithm SHA256).Hash -ne '2b2293bfbdf03557b5a680f32a6aaee7f35ec9653a776c4e215522b83155e8c0') { throw 'TinyTeX digest mismatch' }
+          7z x -y -bso0 "-o$dest" $bundle
+          if ($LASTEXITCODE -ne 0) { throw 'TinyTeX extraction failed' }
+          $tex = @(Get-ChildItem $dest -Recurse -Filter pdflatex.exe -File)
+          if ($tex.Count -ne 1) { throw 'Could not identify one portable pdfLaTeX' }
+          $env:PATH = $tex[0].DirectoryName + ';' + $env:PATH
+          node scripts/latex.mjs pdflatex

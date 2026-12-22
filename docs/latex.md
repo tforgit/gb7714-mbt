@@ -6,7 +6,7 @@
 
 ## 一键复验
 
-在作品包根目录执行 `node scripts/latex.mjs pdflatex bin/gb7714.cjs`。也可把 pdflatex 换为 tectonic。源码版先执行 `moon build --release`，再运行 `node scripts/latex.mjs pdflatex`。脚本检查 TeX 日志、编号、生成的 PDF 文件头和书目全文，结束后清理临时文件。设置环境变量 `GB7714_PDF_DIR` 可将带版本号的两份 PDF 保存至指定目录，遇同名文件会停止，避免覆盖。首次编译尚无书目，允许未定义引用。最终日志必须没有未定义或重复引用、缺字与要求重跑的警告。
+在作品包根目录执行 `node scripts/latex.mjs pdflatex bin/gb7714.cjs`。也可把 pdflatex 换为 tectonic。源码版先执行 `moon build --release`，再运行 `node scripts/latex.mjs pdflatex`。脚本检查 TeX 日志、编号、单页输出、PDF 文件首尾和书目全文，结束后清理临时文件。设置环境变量 `GB7714_PDF_DIR` 可将带版本号的两份 PDF 保存至指定目录，遇同名文件会停止，避免覆盖。首次编译尚无书目，允许未定义引用。最终日志必须没有未定义或重复引用、缺字与要求重跑的警告。
 
 | 最终编号 | 文献键 | 来源和复核点 |
 | --- | --- | --- |
@@ -38,3 +38,7 @@ pdflatex -no-shell-escape -halt-on-error -interaction=nonstopmode paper.tex
 3. 再编译两次，让 LaTeX 根据[thebibliography 与 bibitem](https://latexref.xyz/thebibliography.html)建立标签。不要同时运行 BibTeX 或 Biber 重写生成的文件。
 
 当前导出限定传统 LaTeX 顺序编码书目，字段以普通 UTF-8 文本输出并转义常见 TeX 特殊符号。示例选用西文记录以便基础 TeX 环境复现。中文排版需用户工程配置相应字体和引擎。未覆盖 biblatex 数据模型、自定义活动字符、完整数学排版或所有院校模板。工具不会执行论文源码。只应编译可信工程。
+
+## Windows 原生验证
+
+在已安装 pdfLaTeX 的 PowerShell 终端执行同样的 Node 命令即可。[工作流](../.github/workflows/verify.yml)使用 [TinyTeX 官方 Windows 包](https://github.com/rstudio/tinytex-releases/releases/tag/v2026.12.04)，核对固定 SHA-256 后只解压到临时目录，在本步骤 PATH 中指定对应的 pdflatex.exe。两版都实际编译，不改用户的 TeX 配置。
