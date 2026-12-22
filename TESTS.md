@@ -33,6 +33,8 @@
 
 **Linux 依赖**　9b70713 的 XeLaTeX 步骤因缺少 ulem.sty 中止。工作流补入 texlive-plain-generic，并合并安装步骤。每个模板与版本分别报告编译结果，任一失败都会使任务失败。
 
+**新版清华模板回归**　[第二次 Linux 实测](https://github.com/tforgit/gb7714-mbt/actions/runs/50971175230/job/157356674271)中，thuthesis 7.6.0 的 Biber 和 fduthesis 0.9a 的 natbib 均通过两版，thuthesis 的 natbib 路径报告未定义引用。在本地显式加入 bibunits 2.4 复现了同一故障，三遍编译后主 .aux 仍无标签。针对单一书目启用 `labelstoglobalaux` 后，四个标签回到主文件，引用警告消失。持续验证仍检查日志、独立编号清单和回读一致性。最终各组合的结果见[当前工作流](https://github.com/tforgit/gb7714-mbt/actions/workflows/verify.yml)的高校编译步骤。
+
 **新增边界**　[五项 MoonBit 测试](biblatex_test.mbt)检查分区独立性、重复键、全库标记、两种辅助指令混用、超范围分区号及排版数据转义。对上一版 aa02d48 原有 147 次 CLI 调用重跑通过。新检查包含歧义分区时的文件保护。导出驱动仅覆盖顺序编码，模板验证限于自建正文的引用与书目。
 
 ## 首轮真实工程与跨平台复验（历史记录）
