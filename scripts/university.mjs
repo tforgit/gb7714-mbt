@@ -74,7 +74,7 @@ function test(cls,standard,biber=false) {
     }
     assert.equal(run(dir,process.execPath,[...args,'--aux','paper.aux']),content)
     if (engine==='xelatex') {
-      const page = n => run(dir,'pdftotext',['-f',n,'-l',n,'-layout','paper.pdf','-']).replace(/\s/g,'')
+      const page = n => run(dir,'pdftotext',['-enc','UTF-8','-f',n,'-l',n,'-layout','paper.pdf','-']).replace(/\s/g,'')
       const body = page('1')
       const refs = page('2')
       assert.ok(body.includes('中英文参考文献') && body.includes('7714') && body.includes(standard),body)

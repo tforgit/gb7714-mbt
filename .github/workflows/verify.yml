@@ -8,16 +8,15 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: verify-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     if: github.event.repository.private == false
     name: ${{ matrix.os }} / Node ${{ matrix.node }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    timeout-minutes: 16
+    concurrency:
+      group: verify-${{ github.ref }}-${{ matrix.os }}
+      cancel-in-progress: true
     strategy:
       fail-fast: false
       matrix:
@@ -73,32 +72,19 @@ jobs:
             texlive-xetex texlive-lang-chinese texlive-science texlive-publishers \
             texlive-plain-generic texlive-fonts-recommended lmodern poppler-utils poppler-data
 
+      - name: Prepare Windows XeLaTeX, Chinese classes, Biber and PDF tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/windows-tex.ps1
+
       - name: Compile both editions in a real LaTeX project
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' || runner.os == 'Windows'
         run: node scripts/latex.mjs pdflatex
 
       - name: Verify biblatex and Biber in both editions
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' || runner.os == 'Windows'
         run: node scripts/biblatex.mjs
 
       - name: Verify Chinese university classes with XeLaTeX and Biber
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' || runner.os == 'Windows'
         run: node scripts/university.mjs xelatex
-
-      - name: Compile both editions with native Windows pdfLaTeX
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $bundle = Join-Path $env:RUNNER_TEMP 'tinytex.exe'
-          $dest = Join-Path $env:RUNNER_TEMP 'tinytex-portable'
-          $url = 'https://github.com/rstudio/tinytex-releases/releases/download/v2026.12.04/TinyTeX-1-windows-v2026.12.04.exe'
-          curl.exe -fsSL --retry 3 -o $bundle $url
-          if ($LASTEXITCODE -ne 0) { throw 'TinyTeX download failed' }
-          if ((Get-FileHash $bundle -Algorithm SHA256).Hash -ne '2b2293bfbdf03557b5a680f32a6aaee7f35ec9653a776c4e215522b83155e8c0') { throw 'TinyTeX digest mismatch' }
-          7z x -y -bso0 "-o$dest" $bundle
-          if ($LASTEXITCODE -ne 0) { throw 'TinyTeX extraction failed' }
-          $tex = @(Get-ChildItem $dest -Recurse -Filter pdflatex.exe -File)
-          if ($tex.Count -ne 1) { throw 'Could not identify one portable pdfLaTeX' }
-          $env:PATH = $tex[0].DirectoryName + ';' + $env:PATH
-          node scripts/latex.mjs pdflatex

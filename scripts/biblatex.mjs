@@ -52,7 +52,7 @@ function test(standard) {
     compile()
     compile()
     checkPaper(dir)
-    const text = run(dir,'pdftotext',['-layout','paper.pdf','-']).replace(/\s+/g,' ')
+    const text = run(dir,'pdftotext',['-enc','UTF-8','-layout','paper.pdf','-']).replace(/\s+/g,' ')
     const refs = text.slice(text.indexOf('References'))
     assert.ok(text.includes('References') && text.includes('[2, 3]'),text)
     assert.deepEqual([...refs.matchAll(/\[([1-5])\]/g)].map(m=>m[1]),['1','2','3','4','5'])
@@ -60,7 +60,9 @@ function test(standard) {
     assert.equal(refs.includes('2025-01-08'),standard==='2015')
     assert.ok(refs.includes('50%') && refs.includes('#2'),refs)
     assert.equal(run(dir,process.execPath,args),before)
-    console.log('Biber OK',standard,keys.join(', '),'· PDF text and reimport matched')
+    const summary = 'Biber OK '+standard+' · '+keys.join(', ')+' · PDF text and reimport matched'
+    console.log(summary)
+    if (process.env.GITHUB_ACTIONS) console.log('::notice::'+summary)
   } finally {
     rmSync(dir,{recursive:true,force:true})
   }
